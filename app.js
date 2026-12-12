@@ -62,6 +62,17 @@
           <svg class="ac-coroa" viewBox="0 0 48 32"><path d="M4 28h40L40 8l-9 9-7-14-7 14-9-9z"/></svg>
           <span>Academia</span>
         </div>`;
+      case 'noite-feliz':
+        return `<div class="capa capa-noite-feliz" aria-hidden="true">
+          <span class="nf-luzes"></span>
+          <span class="nf-titulo">Noite Feliz</span>
+          <span class="nf-grinch">😈</span>
+        </div>`;
+      case 'termometro':
+        return `<div class="capa capa-termometro" aria-hidden="true">
+          <span class="tm-tubo"><i></i></span>
+          <span class="tm-titulo">Termô<b>metro</b></span>
+        </div>`;
       default:
         return `<div class="capa capa-padrao" aria-hidden="true"><span>${esc(j.nome)}</span></div>`;
     }

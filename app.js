@@ -73,6 +73,8 @@
           <span class="tm-tubo"><i></i></span>
           <span class="tm-titulo">Termô<b>metro</b></span>
         </div>`;
+      case 'duvido':
+        return `<div class="capa capa-duvido" aria-hidden="true"><span>Duvido!</span><b>10</b></div>`;
       default:
         return `<div class="capa capa-padrao" aria-hidden="true"><span>${esc(j.nome)}</span></div>`;
     }

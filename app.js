@@ -1,0 +1,201 @@
+(function () {
+  'use strict';
+
+  const JOGOS = window.IGOTECA_JOGOS || [];
+  const MIN_GENTE = 1;
+  const MAX_GENTE = 20;
+  const CHAVE = 'igoteca:filtros';
+
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const filtros = Object.assign({ gente: 0, celulares: '', tipo: '' }, ler());
+
+  function ler() {
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; }
+  }
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(filtros)); } catch { /* modo privado */ }
+  }
+
+  // ---------- textos ----------
+
+  const ICONE = {
+    cada: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="8" height="14" rx="1.6"/><rect x="13.5" y="5" width="8" height="14" rx="1.6"/></svg>',
+    um: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="1.8"/></svg>',
+    gente: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 19.5c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.5 0 4.4 1.6 5 4.8"/></svg>',
+    coop: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg>',
+    versus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l7 8M5 12l4-4M19 4l-7 8M19 12l-4-4M5 20l3-3M19 20l-3-3"/></svg>',
+  };
+
+  const textoCelulares = (j) => (j.celulares === 'um' ? '1 celular só' : 'Cada um no seu celular');
+  const textoTipo = (j) => (j.tipo === 'coop' ? 'Cooperativo' : 'Competitivo');
+  function textoJogadores(j) {
+    const [min, max] = j.jogadores;
+    if (max == null) return `${min} ou mais`;
+    if (min === max) return `${min} pessoas`;
+    return `${min} a ${max} pessoas`;
+  }
+
+  function etiquetas(j) {
+    return `
+      <ul class="etiquetas">
+        <li>${ICONE.gente}${esc(textoJogadores(j))}</li>
+        <li>${ICONE[j.celulares]}${esc(textoCelulares(j))}</li>
+        <li>${ICONE[j.tipo]}${esc(textoTipo(j))}</li>
+      </ul>`;
+  }
+
+  function capa(j) {
+    switch (j.capa) {
+      case 'sem-eco':
+        return `<div class="capa capa-sem-eco" aria-hidden="true">
+          <span class="se-carta">Sem eco</span>
+          <span class="se-eco">eco</span><span class="se-eco">eco</span>
+        </div>`;
+      case 'notas':
+        return `<div class="capa capa-notas" aria-hidden="true">
+          <span>1</span><span>?</span><span>100</span>
+        </div>`;
+      case 'academia':
+        return `<div class="capa capa-academia" aria-hidden="true">
+          <svg class="ac-coroa" viewBox="0 0 48 32"><path d="M4 28h40L40 8l-9 9-7-14-7 14-9-9z"/></svg>
+          <span>Academia</span>
+        </div>`;
+      default:
+        return `<div class="capa capa-padrao" aria-hidden="true"><span>${esc(j.nome)}</span></div>`;
+    }
+  }
+
+  // ---------- filtros ----------
+
+  function passa(j) {
+    if (filtros.celulares && j.celulares !== filtros.celulares) return false;
+    if (filtros.tipo && j.tipo !== filtros.tipo) return false;
+    if (filtros.gente) {
+      const [min, max] = j.jogadores;
+      if (filtros.gente < min) return false;
+      if (max != null && filtros.gente > max) return false;
+    }
+    return true;
+  }
+
+  function desenhaFiltros() {
+    $('#gente').textContent = filtros.gente ? (filtros.gente === 1 ? '1 pessoa' : `${filtros.gente} pessoas`) : 'qualquer';
+    document.querySelector('[data-acao="menos"]').disabled = !filtros.gente;
+    document.querySelector('[data-acao="mais"]').disabled = filtros.gente >= MAX_GENTE;
+    document.querySelectorAll('[data-filtro]').forEach((grupo) => {
+      const atual = filtros[grupo.dataset.filtro];
+      grupo.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === atual)));
+    });
+  }
+
+  // ---------- estante ----------
+
+  function desenhaEstante() {
+    const lista = JOGOS.filter(passa);
+    $('#estante').innerHTML = lista.map((j, i) => `
+      <li class="caixa" style="--i:${i}">
+        <a class="caixa-capa" href="#${esc(j.id)}" data-abrir="${esc(j.id)}" aria-label="Ficha de ${esc(j.nome)}">${capa(j)}</a>
+        <div class="caixa-corpo">
+          <p class="num">Nº ${String(JOGOS.indexOf(j) + 1).padStart(3, '0')} · ${esc(j.genero)}</p>
+          <h2>${esc(j.nome)}</h2>
+          ${j.baseadoEm && j.baseadoEm !== j.nome ? `<p class="base">versão digital de <i>${esc(j.baseadoEm)}</i></p>` : '<p class="base">versão digital do jogo de tabuleiro</p>'}
+          <p class="resumo">${esc(j.resumo)}</p>
+          ${etiquetas(j)}
+          <div class="acoes">
+            <a class="botao" href="${esc(j.url)}">Jogar</a>
+            <a class="botao secundario" href="#${esc(j.id)}" data-abrir="${esc(j.id)}">Como se joga</a>
+          </div>
+        </div>
+      </li>`).join('');
+
+    $('#vazio').hidden = lista.length > 0;
+    const algum = filtros.gente || filtros.celulares || filtros.tipo;
+    $('#contagem').textContent = algum && lista.length
+      ? (lista.length === 1 ? '1 jogo serve para vocês' : `${lista.length} jogos servem para vocês`)
+      : '';
+  }
+
+  // ---------- ficha (detalhes) ----------
+
+  const ficha = $('#ficha');
+
+  function abreFicha(id) {
+    const j = JOGOS.find((x) => x.id === id);
+    if (!j) return;
+    ficha.innerHTML = `
+      <div class="ficha-capa">${capa(j)}</div>
+      <div class="ficha-corpo">
+        <button type="button" class="fechar" data-acao="fechar" aria-label="Fechar">×</button>
+        <p class="num">Nº ${String(JOGOS.indexOf(j) + 1).padStart(3, '0')} · ${esc(j.genero)}</p>
+        <h2 id="ficha-nome">${esc(j.nome)}</h2>
+        ${j.baseadoEm && j.baseadoEm !== j.nome ? `<p class="base">versão digital de <i>${esc(j.baseadoEm)}</i></p>` : '<p class="base">versão digital do jogo de tabuleiro</p>'}
+        ${etiquetas(j)}
+        <h3>Como se joga</h3>
+        <ol class="passos">${j.passos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
+        ${j.observacao ? `<p class="obs">${esc(j.observacao)}</p>` : ''}
+        <div class="acoes">
+          <a class="botao" href="${esc(j.url)}">Jogar ${esc(j.nome)}</a>
+          ${j.repo ? `<a class="link" href="${esc(j.repo)}" target="_blank" rel="noopener">código</a>` : ''}
+        </div>
+      </div>`;
+    if (!ficha.open) ficha.showModal();
+    document.title = `${j.nome} · Igoteca`;
+  }
+
+  function fechaFicha() {
+    if (ficha.open) ficha.close();
+  }
+
+  ficha.addEventListener('close', () => {
+    document.title = 'Igoteca · ludoteca virtual';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  });
+  ficha.addEventListener('click', (e) => {
+    if (e.target === ficha || e.target.closest('[data-acao="fechar"]')) fechaFicha();
+  });
+
+  function segueHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id) abreFicha(id); else fechaFicha();
+  }
+  window.addEventListener('hashchange', segueHash);
+
+  // ---------- eventos ----------
+
+  document.addEventListener('click', (e) => {
+    const abrir = e.target.closest('[data-abrir]');
+    if (abrir) {
+      e.preventDefault();
+      if (location.hash.slice(1) === abrir.dataset.abrir) abreFicha(abrir.dataset.abrir);
+      else location.hash = abrir.dataset.abrir;
+      return;
+    }
+    const acao = e.target.closest('[data-acao]');
+    if (acao) {
+      const a = acao.dataset.acao;
+      if (a === 'menos') filtros.gente = filtros.gente <= MIN_GENTE ? 0 : filtros.gente - 1;
+      else if (a === 'mais') filtros.gente = filtros.gente ? Math.min(MAX_GENTE, filtros.gente + 1) : 2;
+      else if (a === 'limpar') { filtros.gente = 0; filtros.celulares = ''; filtros.tipo = ''; }
+      else return;
+      atualiza();
+      return;
+    }
+    const opcao = e.target.closest('[data-filtro] button');
+    if (opcao) {
+      filtros[opcao.parentElement.dataset.filtro] = opcao.dataset.valor;
+      atualiza();
+    }
+  });
+
+  function atualiza() {
+    salvar();
+    desenhaFiltros();
+    desenhaEstante();
+  }
+
+  $('#total').textContent = JOGOS.length === 1 ? '1 jogo na estante' : `${JOGOS.length} jogos na estante`;
+  atualiza();
+  segueHash();
+})();

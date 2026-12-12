@@ -358,6 +358,10 @@ main, .topo, .rodape {
 .capa-impostor u em { width: 5cqi; height: 7cqi; border-radius: 1.2cqi; background: #FFF8EC; }
 .capa-impostor u em:nth-child(3) { background: #FF4D8D; }
 
+.capa-ponteiro { background: #F5EFE2; display: grid; place-items: center; align-content: center; gap: 1cqi; padding: 2cqi; }
+.capa-ponteiro svg { width: 46cqi; height: auto; display: block; }
+.capa-ponteiro span { font-family: 'Righteous', var(--titulo); font-size: 11cqi; line-height: 1; color: #231E33; }
+.capa-ponteiro span b { font-weight: 400; color: #F2545B; }
 .capa-padrao { background: var(--tinta); color: var(--papel-2); font-family: var(--titulo); font-size: 11.25cqi; font-weight: 800; }
 
 /* ---------- ficha ---------- */

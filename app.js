@@ -34,7 +34,8 @@
     const [min, max] = j.jogadores;
     return max == null ? `${min}+` : min === max ? `${min}` : `${min}–${max}`;
   }
-  const textoTipo = (j) => (j.tipo === 'coop' ? 'Cooperativo' : 'Competitivo');
+  const tipos = (j) => [].concat(j.tipo);
+  const textoTipo = (j) => tipos(j).map((t) => (t === 'coop' ? 'Cooperativo' : 'Competitivo')).join(' ou ');
   function textoJogadores(j) {
     const [min, max] = j.jogadores;
     if (max == null) return `${min} ou mais`;
@@ -47,7 +48,7 @@
       <ul class="etiquetas">
         <li>${ICONE.gente}${esc(textoJogadores(j))}</li>
         <li>${ICONE[modos(j).length > 1 ? 'cada' : modos(j)[0]]}${esc(textoCelulares(j))}</li>
-        <li>${ICONE[j.tipo]}${esc(textoTipo(j))}</li>
+        <li>${ICONE[tipos(j)[0]]}${esc(textoTipo(j))}</li>
       </ul>`;
   }
 
@@ -82,6 +83,8 @@
         return `<div class="capa capa-cifra" aria-hidden="true"><span>3</span><span>1</span><span>4</span></div>`;
       case 'impostor':
         return `<div class="capa capa-impostor" aria-hidden="true"><span>Impos<b>tor</b></span><i>?</i><u><em></em><em></em><em></em><em></em></u></div>`;
+      case 'ponteiro':
+        return `<div class="capa capa-ponteiro" aria-hidden="true"><svg viewBox="0 0 200 110"><path d="M8 102a92 92 0 0 1 184 0z" fill="#231E33"/><path d="M16 102a84 84 0 0 1 168 0z" fill="#FFFDF7"/><path d="M100 102L129.4 23.3A84 84 0 0 1 169.2 54.4z" fill="#FFC93C"/><path d="M100 102L138.8 27.5A84 84 0 0 1 162.9 46.3z" fill="#FF8A3D"/><path d="M100 102L147.6 32.8A84 84 0 0 1 155.7 39.1z" fill="#F2545B"/><path d="M100 102 140.3 37.5" stroke="#1FA8A0" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="102" r="11" fill="#231E33" stroke="#FFFDF7" stroke-width="3"/></svg><span>Pon<b>teiro</b></span></div>`;
       case 'duvido':
         return `<div class="capa capa-duvido" aria-hidden="true"><span>Duvido!</span><b>10</b></div>`;
       default:
@@ -93,7 +96,7 @@
 
   function passa(j) {
     if (filtros.celulares && !modos(j).includes(filtros.celulares)) return false;
-    if (filtros.tipo && j.tipo !== filtros.tipo) return false;
+    if (filtros.tipo && !tipos(j).includes(filtros.tipo)) return false;
     if (filtros.gente) {
       const [min, max] = j.jogadores;
       if (filtros.gente < min) return false;
@@ -128,7 +131,7 @@
           <p class="meta">
             <span title="${esc(textoJogadores(j))}">${ICONE.gente}${esc(textoCurto(j))}</span>
             ${modos(j).map((m) => `<span title="${m === 'um' ? '1 celular só' : 'Cada um no seu celular'}">${ICONE[m]}</span>`).join('')}
-            <span title="${esc(textoTipo(j))}">${ICONE[j.tipo]}</span>
+            ${tipos(j).map((t) => `<span title="${t === 'coop' ? 'Cooperativo' : 'Competitivo'}">${ICONE[t]}</span>`).join('')}
           </p>
           <div class="tile-acoes">
             <a class="botao" href="${esc(j.url)}">Jogar</a>

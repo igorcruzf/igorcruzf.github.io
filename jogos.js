@@ -1,6 +1,7 @@
 // Catálogo da Igoteca. Para acrescentar um jogo, copie um bloco e ajuste.
 //
 // celulares: 'um'   → precisa de 1 celular só (passa de mão em mão ou fica no meio da mesa)
+//            ['um', 'cada'] → tem os dois modos (aparece nos dois filtros)
 //            'cada' → cada pessoa joga no próprio celular
 // tipo:      'coop' (todo mundo junto) ou 'versus' (cada um por si)
 // jogadores: [mínimo, máximo]; use null no máximo quando não houver limite
@@ -97,7 +98,7 @@ window.IGOTECA_JOGOS = [
     url: 'https://igorcruzf.github.io/termometro/',
     repo: 'https://github.com/igorcruzf/termometro',
     capa: 'termometro',
-    celulares: 'cada',
+    celulares: ['cada', 'um'],
     tipo: 'coop',
     jogadores: [3, 11],
     genero: 'Números e conversa',
@@ -126,10 +127,10 @@ window.IGOTECA_JOGOS = [
     passos: [
       'Quem está com o celular sorteia uma lista e lê o título: “Os 10 maiores países do mundo em área”.',
       'Cada um, na sua vez, fala uma resposta que ainda não foi dita.',
-      'Alguém grita “Duvido!”: o celular confere. Está na lista? Quem duvidou sai. Não está? Quem falou sai.',
+      'Alguém grita “Duvido!”: quem está com o celular olha a lista. Está lá? Quem duvidou sai. Não está? Quem falou sai.',
       'Fica o último em pé. Na próxima rodada o celular passa para outra pessoa.',
     ],
-    observacao: 'Centenas de listas por assunto: geografia, esportes, cinema, música, história e mais.',
+    observacao: '249 listas de top 10 em 10 assuntos (mundo, Brasil, filmes, música, games, comida, animais, esportes, marcas e curiosidades), cada uma com nível Fácil, Médio ou Desafio.',
   },
   {
     id: 'cifra',
@@ -150,5 +151,25 @@ window.IGOTECA_JOGOS = [
       '2 interceptações vencem. 2 erros no próprio código perdem.',
     ],
     observacao: 'Vermelho contra Amarelo. Cada time senta junto, longe do outro.',
+  },
+  {
+    id: 'impostor',
+    nome: 'Impostor',
+    baseadoEm: '',
+    url: 'https://igorcruzf.github.io/impostor/',
+    repo: 'https://github.com/igorcruzf/impostor',
+    capa: 'impostor',
+    celulares: ['um', 'cada'],
+    tipo: 'versus',
+    jogadores: [3, 20],
+    genero: 'Blefe e dedução',
+    resumo: 'Todo mundo recebe a mesma palavra secreta, menos o impostor. Cada um fala uma pista e a turma vota em quem está blefando.',
+    passos: [
+      'Cada um vê a palavra secreta no celular. O impostor só vê que é o impostor (e, se quiserem, o tema).',
+      'Na ordem que o app sorteia, cada um fala uma palavra ligada à secreta: nem óbvia demais, nem estranha demais.',
+      'Todo mundo vota em quem acha que é o impostor. O mais votado é revelado.',
+      'Pegaram o impostor? Ele ainda pode chutar a palavra: se acertar, vence mesmo assim.',
+    ],
+    observacao: '15 temas com quase 500 palavras, de 1 a 3 impostores. Joga com um celular passando de mão em mão ou cada um no seu.',
   },
 ];

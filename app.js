@@ -28,7 +28,12 @@
     versus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l7 8M5 12l4-4M19 4l-7 8M19 12l-4-4M5 20l3-3M19 20l-3-3"/></svg>',
   };
 
-  const textoCelulares = (j) => (j.celulares === 'um' ? '1 celular só' : 'Cada um no seu celular');
+  const modos = (j) => [].concat(j.celulares);
+  const textoCelulares = (j) => (modos(j).length > 1 ? '1 celular ou cada um no seu' : modos(j)[0] === 'um' ? '1 celular só' : 'Cada um no seu celular');
+  function textoCurto(j) {
+    const [min, max] = j.jogadores;
+    return max == null ? `${min}+` : min === max ? `${min}` : `${min}–${max}`;
+  }
   const textoTipo = (j) => (j.tipo === 'coop' ? 'Cooperativo' : 'Competitivo');
   function textoJogadores(j) {
     const [min, max] = j.jogadores;
@@ -41,7 +46,7 @@
     return `
       <ul class="etiquetas">
         <li>${ICONE.gente}${esc(textoJogadores(j))}</li>
-        <li>${ICONE[j.celulares]}${esc(textoCelulares(j))}</li>
+        <li>${ICONE[modos(j).length > 1 ? 'cada' : modos(j)[0]]}${esc(textoCelulares(j))}</li>
         <li>${ICONE[j.tipo]}${esc(textoTipo(j))}</li>
       </ul>`;
   }
@@ -75,6 +80,8 @@
         </div>`;
       case 'cifra':
         return `<div class="capa capa-cifra" aria-hidden="true"><span>3</span><span>1</span><span>4</span></div>`;
+      case 'impostor':
+        return `<div class="capa capa-impostor" aria-hidden="true"><span>Impos<b>tor</b></span><i>?</i><u><em></em><em></em><em></em><em></em></u></div>`;
       case 'duvido':
         return `<div class="capa capa-duvido" aria-hidden="true"><span>Duvido!</span><b>10</b></div>`;
       default:
@@ -85,7 +92,7 @@
   // ---------- filtros ----------
 
   function passa(j) {
-    if (filtros.celulares && j.celulares !== filtros.celulares) return false;
+    if (filtros.celulares && !modos(j).includes(filtros.celulares)) return false;
     if (filtros.tipo && j.tipo !== filtros.tipo) return false;
     if (filtros.gente) {
       const [min, max] = j.jogadores;
@@ -96,7 +103,8 @@
   }
 
   function desenhaFiltros() {
-    $('#gente').textContent = filtros.gente ? (filtros.gente === 1 ? '1 pessoa' : `${filtros.gente} pessoas`) : 'qualquer';
+    $('#gente').textContent = filtros.gente ? (filtros.gente === 1 ? '1 pessoa' : `${filtros.gente} pessoas`) : 'Quantos?';
+    document.querySelector('.limpar').hidden = !(filtros.gente || filtros.celulares || filtros.tipo);
     document.querySelector('[data-acao="menos"]').disabled = !filtros.gente;
     document.querySelector('[data-acao="mais"]').disabled = filtros.gente >= MAX_GENTE;
     document.querySelectorAll('[data-filtro]').forEach((grupo) => {
@@ -107,20 +115,24 @@
 
   // ---------- estante ----------
 
+  const base = (j) => (!j.baseadoEm ? '' : j.baseadoEm !== j.nome ? `<p class="base">versão digital de <i>${esc(j.baseadoEm)}</i></p>` : '<p class="base">versão digital do jogo de tabuleiro</p>');
+
   function desenhaEstante() {
     const lista = JOGOS.filter(passa);
     $('#estante').innerHTML = lista.map((j, i) => `
-      <li class="caixa" style="--i:${i}">
-        <a class="caixa-capa" href="#${esc(j.id)}" data-abrir="${esc(j.id)}" aria-label="Ficha de ${esc(j.nome)}">${capa(j)}</a>
-        <div class="caixa-corpo">
-          <p class="num">Nº ${String(JOGOS.indexOf(j) + 1).padStart(3, '0')} · ${esc(j.genero)}</p>
-          <h2>${esc(j.nome)}</h2>
-          ${j.baseadoEm && j.baseadoEm !== j.nome ? `<p class="base">versão digital de <i>${esc(j.baseadoEm)}</i></p>` : '<p class="base">versão digital do jogo de tabuleiro</p>'}
-          <p class="resumo">${esc(j.resumo)}</p>
-          ${etiquetas(j)}
-          <div class="acoes">
+      <li class="tile" style="--i:${i}">
+        <a class="tile-capa" href="${esc(j.url)}" aria-label="Jogar ${esc(j.nome)}">${capa(j)}</a>
+        <div class="tile-corpo">
+          <p class="num">${esc(j.genero)}</p>
+          <h2><a href="${esc(j.url)}">${esc(j.nome)}</a></h2>
+          <p class="meta">
+            <span title="${esc(textoJogadores(j))}">${ICONE.gente}${esc(textoCurto(j))}</span>
+            ${modos(j).map((m) => `<span title="${m === 'um' ? '1 celular só' : 'Cada um no seu celular'}">${ICONE[m]}</span>`).join('')}
+            <span title="${esc(textoTipo(j))}">${ICONE[j.tipo]}</span>
+          </p>
+          <div class="tile-acoes">
             <a class="botao" href="${esc(j.url)}">Jogar</a>
-            <a class="botao secundario" href="#${esc(j.id)}" data-abrir="${esc(j.id)}">Como se joga</a>
+            <a class="botao secundario info" href="#${esc(j.id)}" data-abrir="${esc(j.id)}" aria-label="Como se joga ${esc(j.nome)}">?</a>
           </div>
         </div>
       </li>`).join('');
@@ -129,7 +141,7 @@
     const algum = filtros.gente || filtros.celulares || filtros.tipo;
     $('#contagem').textContent = algum && lista.length
       ? (lista.length === 1 ? '1 jogo serve para vocês' : `${lista.length} jogos servem para vocês`)
-      : '';
+      : `${JOGOS.length} jogos`;
   }
 
   // ---------- ficha (detalhes) ----------
@@ -145,7 +157,8 @@
         <button type="button" class="fechar" data-acao="fechar" aria-label="Fechar">×</button>
         <p class="num">Nº ${String(JOGOS.indexOf(j) + 1).padStart(3, '0')} · ${esc(j.genero)}</p>
         <h2 id="ficha-nome">${esc(j.nome)}</h2>
-        ${j.baseadoEm && j.baseadoEm !== j.nome ? `<p class="base">versão digital de <i>${esc(j.baseadoEm)}</i></p>` : '<p class="base">versão digital do jogo de tabuleiro</p>'}
+        ${base(j)}
+        <p class="resumo">${esc(j.resumo)}</p>
         ${etiquetas(j)}
         <h3>Como se joga</h3>
         <ol class="passos">${j.passos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
@@ -199,7 +212,8 @@
     }
     const opcao = e.target.closest('[data-filtro] button');
     if (opcao) {
-      filtros[opcao.parentElement.dataset.filtro] = opcao.dataset.valor;
+      const f = opcao.parentElement.dataset.filtro;
+      filtros[f] = filtros[f] === opcao.dataset.valor ? '' : opcao.dataset.valor;
       atualiza();
     }
   });

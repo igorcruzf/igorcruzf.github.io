@@ -11,42 +11,34 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='14' width='14' height='40' rx='2' fill='%23C8442B'/%3E%3Crect x='25' y='8' width='14' height='46' rx='2' fill='%232433B8'/%3E%3Crect x='42' y='18' width='14' height='36' rx='2' fill='%23FFB547'/%3E%3Crect x='4' y='54' width='56' height='6' rx='2' fill='%231D1A16'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..900,50..100&family=Figtree:wght@400..800&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Archivo:wght@900&family=Jacques+Francois+Shadow&family=Mountains+of+Christmas:wght@700&family=Baloo+2:wght@800&family=Archivo+Black&family=Big+Shoulders+Stencil+Display:wght@800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..900,50..100&family=Figtree:wght@400..800&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Archivo:wght@900&family=Jacques+Francois+Shadow&family=Mountains+of+Christmas:wght@700&family=Baloo+2:wght@800&family=Archivo+Black&family=Big+Shoulders+Stencil+Display:wght@800&family=Bowlby+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="topo">
     <p class="selo">Ludoteca virtual</p>
     <h1 class="titulo">Igo<span>teca</span></h1>
-    <p class="linha">Jogos de mesa digitalizados para jogar juntos, na mesma sala. Abre no navegador, sem instalar nada.</p>
+    <p class="linha">Jogos para jogar juntos, na mesma sala. Toque e jogue: abre no navegador, sem instalar nada.</p>
   </header>
 
   <main>
     <section class="filtros" aria-label="Filtrar jogos">
-      <div class="filtro">
-        <span class="rotulo" id="r-gente">Quantos vocês são?</span>
-        <div class="contador" role="group" aria-labelledby="r-gente">
-          <button type="button" data-acao="menos" aria-label="Menos uma pessoa">−</button>
-          <output id="gente" aria-live="polite">qualquer</output>
-          <button type="button" data-acao="mais" aria-label="Mais uma pessoa">+</button>
-        </div>
+      <div class="contador" role="group" aria-label="Quantas pessoas">
+        <button type="button" data-acao="menos" aria-label="Menos uma pessoa">−</button>
+        <output id="gente" aria-live="polite">Quantos?</output>
+        <button type="button" data-acao="mais" aria-label="Mais uma pessoa">+</button>
       </div>
-      <div class="filtro">
-        <span class="rotulo" id="r-cel">Celulares</span>
-        <div class="opcoes" role="group" aria-labelledby="r-cel" data-filtro="celulares">
-          <button type="button" data-valor="">Tanto faz</button>
-          <button type="button" data-valor="um">1 celular só</button>
-          <button type="button" data-valor="cada">Cada um no seu</button>
-        </div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="opcoes" role="group" aria-label="Celulares" data-filtro="celulares">
+        <button type="button" data-valor="um">1 celular só</button>
+        <button type="button" data-valor="cada">Cada um no seu</button>
       </div>
-      <div class="filtro">
-        <span class="rotulo" id="r-tipo">Jeito de jogar</span>
-        <div class="opcoes" role="group" aria-labelledby="r-tipo" data-filtro="tipo">
-          <button type="button" data-valor="">Tanto faz</button>
-          <button type="button" data-valor="coop">Cooperativo</button>
-          <button type="button" data-valor="versus">Competitivo</button>
-        </div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="opcoes" role="group" aria-label="Jeito de jogar" data-filtro="tipo">
+        <button type="button" data-valor="coop">Cooperativo</button>
+        <button type="button" data-valor="versus">Competitivo</button>
       </div>
+      <button type="button" class="limpar" data-acao="limpar" hidden>Limpar</button>
     </section>
 
     <p class="contagem" id="contagem" aria-live="polite"></p>
@@ -64,7 +56,7 @@
 
   <dialog class="ficha" id="ficha" aria-labelledby="ficha-nome"></dialog>
 
-  <script src="jogos.js"></script>
-  <script src="app.js"></script>
+  <script src="jogos.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

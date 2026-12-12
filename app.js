@@ -73,6 +73,8 @@
           <span class="tm-tubo"><i></i></span>
           <span class="tm-titulo">Termô<b>metro</b></span>
         </div>`;
+      case 'cifra':
+        return `<div class="capa capa-cifra" aria-hidden="true"><span>3</span><span>1</span><span>4</span></div>`;
       case 'duvido':
         return `<div class="capa capa-duvido" aria-hidden="true"><span>Duvido!</span><b>10</b></div>`;
       default:

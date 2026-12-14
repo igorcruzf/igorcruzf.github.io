@@ -74,21 +74,24 @@ main, .topo, .rodape {
 
 /* ---------- filtros ---------- */
 
-.filtros {
+.filtros-box {
   position: sticky;
   top: 0;
   z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0 calc(-1 * max(20px, env(safe-area-inset-left)));
-  padding: 10px max(20px, env(safe-area-inset-left));
-  overflow-x: auto;
-  scrollbar-width: none;
   background: rgba(243, 236, 221, 0.92);
   backdrop-filter: blur(8px);
   border-bottom: 1.5px solid var(--linha);
 }
+.filtros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px max(20px, env(safe-area-inset-left));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filtros.cat { padding-top: 0; }
 .filtros::-webkit-scrollbar { display: none; }
 .sep { flex: none; width: 1.5px; height: 24px; background: var(--linha); }
 .opcoes { display: flex; gap: 6px; flex: none; }

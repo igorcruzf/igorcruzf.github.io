@@ -6,6 +6,17 @@
 // tipo:      'coop' (todo mundo junto) ou 'versus' (cada um por si)
 // jogadores: [mínimo, máximo]; use null no máximo quando não houver limite
 // capa:      nome de um estilo de capa definido em style.css (.capa-<nome>)
+// categorias: uma a três de IGOTECA_CATEGORIAS (abaixo). Jogo novo entra numa delas; só crie
+//             categoria nova se nenhuma servir de jeito nenhum.
+
+window.IGOTECA_CATEGORIAS = {
+  palavras: 'Palavras',
+  blefe: 'Blefe',
+  deducao: 'Dedução',
+  numeros: 'Números',
+  sintonia: 'Sintonia',
+  conhecimento: 'Conhecimento',
+};
 
 window.IGOTECA_JOGOS = [
   {
@@ -18,7 +29,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'coop',
     jogadores: [3, 12],
-    genero: 'Palavras',
+    categorias: ['palavras'],
     resumo: 'Todo mundo escreve uma palavra de dica. Se duas forem iguais, as duas somem. Uma pessoa tenta adivinhar.',
     passos: [
       'Na sua vez, você escolhe um número de 1 a 5 sem ver a carta. Os outros veem as palavras e qual você escolheu.',
@@ -39,7 +50,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'coop',
     jogadores: [2, 15],
-    genero: 'Números e conversa',
+    categorias: ['numeros', 'sintonia'],
     resumo: 'Cada um recebe um número secreto, fala algo do tema que “vale” esse número e o grupo tenta pôr os celulares em ordem.',
     passos: [
       'Quem cria a sala escolhe a faixa das cartas (por exemplo, de 1 a 100) e passa o código.',
@@ -60,7 +71,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [3, null],
-    genero: 'Blefe e palavras',
+    categorias: ['blefe', 'palavras', 'conhecimento'],
     resumo: 'Uma palavra rara, várias definições inventadas e uma verdadeira. Engane os outros e descubra qual é a certa.',
     passos: [
       'A cada rodada alguém modera e sorteia uma palavra difícil, que já vem com a definição verdadeira.',
@@ -81,7 +92,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [4, 24],
-    genero: 'Dedução e blefe',
+    categorias: ['deducao', 'blefe'],
     resumo: 'Um cidade dorme de Natal: o Grinch está escondido na vila e leva alguém do Natal toda noite. De dia, a vila vota em quem acha que é ele.',
     passos: [
       'Cada um abre a sala no próprio celular e vê seu papel em segredo: Criança boazinha, Grinch, Papai Noel, Duende, Mamãe Noel, Rena ou Boneco de neve.',
@@ -101,7 +112,7 @@ window.IGOTECA_JOGOS = [
     celulares: ['cada', 'um'],
     tipo: 'coop',
     jogadores: [3, 11],
-    genero: 'Números e conversa',
+    categorias: ['numeros', 'sintonia'],
     resumo: 'Cada um recebe um número secreto de 1 a 10 e responde o tema na temperatura certa. O capitão põe todo mundo em ordem só pelas respostas.',
     passos: [
       'O capitão da rodada escolhe o tema no celular dele, com o que vale 1 e o que vale 10.',
@@ -122,7 +133,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'um',
     tipo: 'versus',
     jogadores: [3, null],
-    genero: 'Conhecimentos gerais',
+    categorias: ['conhecimento'],
     resumo: 'Uma lista de top 10 que só quem está com o celular vê. A roda vai falando respostas; achou que a anterior está errada, grita “Duvido!”.',
     passos: [
       'Quem está com o celular sorteia uma lista e lê o título: “Os 10 maiores países do mundo em área”.',
@@ -142,7 +153,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [4, 16],
-    genero: 'Palavras e dedução',
+    categorias: ['palavras', 'deducao'],
     resumo: 'Dois times passam códigos de 3 números com pistas que só o próprio time entende. O outro time ouve tudo, anota e tenta interceptar.',
     passos: [
       'Cada time tem 4 palavras secretas, numeradas de 1 a 4, que só ele vê no celular.',
@@ -162,7 +173,7 @@ window.IGOTECA_JOGOS = [
     celulares: ['um', 'cada'],
     tipo: 'versus',
     jogadores: [3, 20],
-    genero: 'Blefe e dedução',
+    categorias: ['blefe', 'deducao'],
     resumo: 'Todo mundo recebe a mesma palavra secreta, menos o impostor. Cada um fala uma pista e a turma vota em quem está blefando.',
     passos: [
       'Cada um vê a palavra secreta no celular. O impostor só vê que é o impostor (e, se quiserem, o tema).',
@@ -182,7 +193,7 @@ window.IGOTECA_JOGOS = [
     celulares: ['um', 'cada'],
     tipo: ['versus', 'coop'],
     jogadores: [2, 20],
-    genero: 'Leitura de mente',
+    categorias: ['sintonia'],
     resumo: 'Cada carta tem dois opostos, tipo Quente ⟷ Frio. Só quem dá a dica sabe onde o alvo caiu; o time gira o ponteiro até onde acha que ele está.',
     passos: [
       'Quem dá a dica vê o alvo escondido, escolhe uma de duas cartas e fala uma dica que mora naquele ponto entre os opostos.',
@@ -202,7 +213,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [3, 20],
-    genero: 'Pensar igual',
+    categorias: ['sintonia', 'palavras'],
     resumo: 'Não vale responder o que você acha: vale responder o que a maioria vai responder. Quem fica fora da manada ganha uma vaquinha.',
     passos: [
       'Sai uma pergunta, tipo “Qual o melhor sabor de pizza?”. Cada um escreve em segredo a resposta que acha que a maioria vai dar.',

@@ -2,6 +2,12 @@
   'use strict';
 
   const JOGOS = window.IGOTECA_JOGOS || [];
+  const CATEGORIAS = window.IGOTECA_CATEGORIAS || {};
+  for (const j of JOGOS) {
+    for (const c of j.categorias || []) if (!CATEGORIAS[c]) console.warn(`Igoteca: categoria desconhecida "${c}" em ${j.id}`);
+  }
+  const categorias = (j) => (j.categorias || []).filter((c) => CATEGORIAS[c]);
+  const textoCategorias = (j) => categorias(j).map((c) => CATEGORIAS[c]).join(' · ');
   const MIN_GENTE = 1;
   const MAX_GENTE = 20;
   const CHAVE = 'igoteca:filtros';
@@ -9,7 +15,8 @@
   const $ = (sel) => document.querySelector(sel);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const filtros = Object.assign({ gente: 0, celulares: '', tipo: '' }, ler());
+  const filtros = Object.assign({ gente: 0, celulares: '', tipo: '', categoria: '' }, ler());
+  if (filtros.categoria && !CATEGORIAS[filtros.categoria]) filtros.categoria = '';
 
   function ler() {
     try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; }
@@ -96,9 +103,18 @@
 
   // ---------- filtros ----------
 
+  const algumFiltro = () => Boolean(filtros.gente || filtros.celulares || filtros.tipo || filtros.categoria);
+
+  // Botões de categoria: só as que têm algum jogo, na ordem da lista.
+  $('#categorias').innerHTML = Object.entries(CATEGORIAS)
+    .filter(([c]) => JOGOS.some((j) => categorias(j).includes(c)))
+    .map(([c, nome]) => `<button type="button" data-valor="${esc(c)}">${esc(nome)}</button>`)
+    .join('');
+
   function passa(j) {
     if (filtros.celulares && !modos(j).includes(filtros.celulares)) return false;
     if (filtros.tipo && !tipos(j).includes(filtros.tipo)) return false;
+    if (filtros.categoria && !categorias(j).includes(filtros.categoria)) return false;
     if (filtros.gente) {
       const [min, max] = j.jogadores;
       if (filtros.gente < min) return false;
@@ -109,7 +125,7 @@
 
   function desenhaFiltros() {
     $('#gente').textContent = filtros.gente ? (filtros.gente === 1 ? '1 pessoa' : `${filtros.gente} pessoas`) : 'Quantos?';
-    document.querySelector('.limpar').hidden = !(filtros.gente || filtros.celulares || filtros.tipo);
+    document.querySelector('.limpar').hidden = !algumFiltro();
     document.querySelector('[data-acao="menos"]').disabled = !filtros.gente;
     document.querySelector('[data-acao="mais"]').disabled = filtros.gente >= MAX_GENTE;
     document.querySelectorAll('[data-filtro]').forEach((grupo) => {
@@ -128,7 +144,7 @@
       <li class="tile" style="--i:${i}">
         <a class="tile-capa" href="${esc(j.url)}" aria-label="Jogar ${esc(j.nome)}">${capa(j)}</a>
         <div class="tile-corpo">
-          <p class="num">${esc(j.genero)}</p>
+          <p class="num">${esc(textoCategorias(j))}</p>
           <h2><a href="${esc(j.url)}">${esc(j.nome)}</a></h2>
           <p class="meta">
             <span title="${esc(textoJogadores(j))}">${ICONE.gente}${esc(textoCurto(j))}</span>
@@ -143,7 +159,7 @@
       </li>`).join('');
 
     $('#vazio').hidden = lista.length > 0;
-    const algum = filtros.gente || filtros.celulares || filtros.tipo;
+    const algum = algumFiltro();
     $('#contagem').textContent = algum && lista.length
       ? (lista.length === 1 ? '1 jogo serve para vocês' : `${lista.length} jogos servem para vocês`)
       : `${JOGOS.length} jogos`;
@@ -160,7 +176,7 @@
       <div class="ficha-capa">${capa(j)}</div>
       <div class="ficha-corpo">
         <button type="button" class="fechar" data-acao="fechar" aria-label="Fechar">×</button>
-        <p class="num">Nº ${String(JOGOS.indexOf(j) + 1).padStart(3, '0')} · ${esc(j.genero)}</p>
+        <p class="num">Nº ${String(JOGOS.indexOf(j) + 1).padStart(3, '0')} · ${esc(textoCategorias(j))}</p>
         <h2 id="ficha-nome">${esc(j.nome)}</h2>
         ${base(j)}
         <p class="resumo">${esc(j.resumo)}</p>
@@ -210,7 +226,7 @@
       const a = acao.dataset.acao;
       if (a === 'menos') filtros.gente = filtros.gente <= MIN_GENTE ? 0 : filtros.gente - 1;
       else if (a === 'mais') filtros.gente = filtros.gente ? Math.min(MAX_GENTE, filtros.gente + 1) : 2;
-      else if (a === 'limpar') { filtros.gente = 0; filtros.celulares = ''; filtros.tipo = ''; }
+      else if (a === 'limpar') { filtros.gente = 0; filtros.celulares = ''; filtros.tipo = ''; filtros.categoria = ''; }
       else return;
       atualiza();
       return;

@@ -31,8 +31,8 @@
     cada: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="8" height="14" rx="1.6"/><rect x="13.5" y="5" width="8" height="14" rx="1.6"/></svg>',
     um: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="1.8"/></svg>',
     gente: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 19.5c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.5 0 4.4 1.6 5 4.8"/></svg>',
-    coop: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg>',
-    versus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l7 8M5 12l4-4M19 4l-7 8M19 12l-4-4M5 20l3-3M19 20l-3-3"/></svg>',
+    coop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.8-8-10.4A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.5c0 5.6-8 10.4-8 10.4z"/></svg>',
+    versus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4.5a2.5 2.5 0 0 0 2.8 4M17 6h2.5a2.5 2.5 0 0 1-2.8 4M12 14v3.5M9.5 17.5h5v3h-5z"/></svg>',
   };
 
   const modos = (j) => [].concat(j.celulares);

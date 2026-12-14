@@ -186,7 +186,7 @@ window.IGOTECA_JOGOS = [
   {
     id: 'ponteiro',
     nome: 'Ponteiro',
-    baseadoEm: '',
+    baseadoEm: 'Sintonia',
     url: 'https://igorcruzf.github.io/ponteiro/',
     repo: 'https://github.com/igorcruzf/ponteiro',
     capa: 'ponteiro',

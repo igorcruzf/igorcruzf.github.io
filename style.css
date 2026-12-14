@@ -358,6 +358,19 @@ main, .topo, .rodape {
 .capa-impostor u em { width: 5cqi; height: 7cqi; border-radius: 1.2cqi; background: #FFF8EC; }
 .capa-impostor u em:nth-child(3) { background: #FF4D8D; }
 
+.capa-efeito-manada {
+  background-color: #4C9A3F;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 7cqi, transparent 7cqi 14cqi);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2.5cqi;
+}
+.em-vacas { display: flex; gap: 1.2cqi; font-size: 11cqi; line-height: 1; }
+.em-vacas i { font-style: normal; display: inline-block; }
+.em-vacas .em-odd { transform: scaleX(-1); margin-left: 5cqi; }
+.em-nome { font-family: 'Lilita One', var(--titulo); font-size: 12.5cqi; line-height: .92; color: #FFFFFF; text-align: center; text-shadow: 0 0.7cqi 0 #2F6E2A; }
+.em-nome b { display: block; font-weight: 400; color: #FFD447; }
 .capa-ponteiro { background: #F5EFE2; display: grid; place-items: center; align-content: center; gap: 1cqi; padding: 2cqi; }
 .capa-ponteiro svg { width: 46cqi; height: auto; display: block; }
 .capa-ponteiro span { font-family: 'Righteous', var(--titulo); font-size: 11cqi; line-height: 1; color: #231E33; }

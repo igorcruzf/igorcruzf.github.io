@@ -374,6 +374,20 @@ main, .topo, .rodape {
 .em-vacas .em-odd { transform: scaleX(-1); margin-left: 5cqi; }
 .em-nome { font-family: 'Lilita One', var(--titulo); font-size: 12.5cqi; line-height: .92; color: #FFFFFF; text-align: center; text-shadow: 0 0.7cqi 0 #2F6E2A; }
 .em-nome b { display: block; font-weight: 400; color: #FFD447; }
+.capa-oraculo {
+  background:
+    radial-gradient(1.2cqi 1.2cqi at 14% 22%, rgba(255, 255, 255, .8), transparent 60%),
+    radial-gradient(.9cqi .9cqi at 84% 16%, rgba(255, 255, 255, .7), transparent 60%),
+    radial-gradient(1cqi 1cqi at 76% 78%, rgba(255, 255, 255, .5), transparent 60%),
+    radial-gradient(.8cqi .8cqi at 22% 80%, rgba(255, 255, 255, .5), transparent 60%),
+    radial-gradient(ellipse at 50% 0%, #2C2568, #1A1640 70%);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1.5cqi;
+}
+.capa-oraculo svg { width: 30cqi; height: auto; display: block; filter: drop-shadow(0 0 3cqi rgba(232, 196, 104, .45)); }
+.capa-oraculo span { font-family: 'Cinzel', var(--titulo); font-weight: 900; font-size: 11cqi; line-height: 1; letter-spacing: .04em; color: #E8C468; text-shadow: 0 .6cqi 0 rgba(0, 0, 0, .35); }
 .capa-ponteiro { background: #F5EFE2; display: grid; place-items: center; align-content: center; gap: 1cqi; padding: 2cqi; }
 .capa-ponteiro svg { width: 46cqi; height: auto; display: block; }
 .capa-ponteiro span { font-family: 'Righteous', var(--titulo); font-size: 11cqi; line-height: 1; color: #231E33; }

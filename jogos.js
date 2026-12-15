@@ -5,7 +5,9 @@
 //            'cada' → cada pessoa joga no próprio celular
 // tipo:      'coop' (todo mundo junto) ou 'versus' (cada um por si)
 // jogadores: [mínimo, máximo]; use null no máximo quando não houver limite
-// capa:      nome de um estilo de capa definido em style.css (.capa-<nome>)
+// minutos:   quanto dura uma partida, mais ou menos
+// rota:      só para jogo que não usa ?sala=CODIGO no endereço da sala
+// capa:      nome de uma capa desenhada em mesa.js (função capa e CAPAS_CSS)
 // categorias: uma a três de IGOTECA_CATEGORIAS (abaixo). Jogo novo entra numa delas; só crie
 //             categoria nova se nenhuma servir de jeito nenhum.
 
@@ -29,6 +31,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'coop',
     jogadores: [3, 12],
+    minutos: 20,
     categorias: ['palavras'],
     resumo: 'Todo mundo escreve uma palavra de dica. Se duas forem iguais, as duas somem. Uma pessoa tenta adivinhar.',
     passos: [
@@ -50,6 +53,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'coop',
     jogadores: [2, 15],
+    minutos: 15,
     categorias: ['numeros', 'sintonia'],
     resumo: 'Cada um recebe um número secreto, fala algo do tema que “vale” esse número e o grupo tenta pôr os celulares em ordem.',
     passos: [
@@ -66,11 +70,13 @@ window.IGOTECA_JOGOS = [
     nome: 'Academia',
     baseadoEm: 'Academia',
     url: 'https://igorcruzf.github.io/academia_boardgame/',
+    rota: '#/sala/{codigo}',
     repo: 'https://github.com/igorcruzf/academia_boardgame',
     capa: 'academia',
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [3, null],
+    minutos: 40,
     categorias: ['blefe', 'palavras', 'conhecimento'],
     resumo: 'Uma palavra rara, várias definições inventadas e uma verdadeira. Engane os outros e descubra qual é a certa.',
     passos: [
@@ -92,6 +98,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [4, 24],
+    minutos: 30,
     categorias: ['deducao', 'blefe'],
     resumo: 'Um cidade dorme de Natal: o Grinch está escondido na vila e leva alguém do Natal toda noite. De dia, a vila vota em quem acha que é ele.',
     passos: [
@@ -112,6 +119,7 @@ window.IGOTECA_JOGOS = [
     celulares: ['cada', 'um'],
     tipo: 'coop',
     jogadores: [3, 11],
+    minutos: 30,
     categorias: ['numeros', 'sintonia'],
     resumo: 'Cada um recebe um número secreto de 1 a 10 e responde o tema na temperatura certa. O capitão põe todo mundo em ordem só pelas respostas.',
     passos: [
@@ -133,6 +141,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'um',
     tipo: 'versus',
     jogadores: [3, null],
+    minutos: 20,
     categorias: ['conhecimento'],
     resumo: 'Uma lista de top 10 que só quem está com o celular vê. A roda vai falando respostas; achou que a anterior está errada, grita “Duvido!”.',
     passos: [
@@ -153,6 +162,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [4, 16],
+    minutos: 30,
     categorias: ['palavras', 'deducao'],
     resumo: 'Dois times passam códigos de 3 números com pistas que só o próprio time entende. O outro time ouve tudo, anota e tenta interceptar.',
     passos: [
@@ -173,6 +183,7 @@ window.IGOTECA_JOGOS = [
     celulares: ['um', 'cada'],
     tipo: 'versus',
     jogadores: [3, 20],
+    minutos: 10,
     categorias: ['blefe', 'deducao'],
     resumo: 'Todo mundo recebe a mesma palavra secreta, menos o impostor. Cada um fala uma pista e a turma vota em quem está blefando.',
     passos: [
@@ -193,6 +204,7 @@ window.IGOTECA_JOGOS = [
     celulares: ['um', 'cada'],
     tipo: ['versus', 'coop'],
     jogadores: [2, 20],
+    minutos: 30,
     categorias: ['sintonia'],
     resumo: 'Cada carta tem dois opostos, tipo Quente ⟷ Frio. Só quem dá a dica sabe onde o alvo caiu; o time gira o ponteiro até onde acha que ele está.',
     passos: [
@@ -213,6 +225,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [3, 20],
+    minutos: 25,
     categorias: ['sintonia', 'palavras'],
     resumo: 'Não vale responder o que você acha: vale responder o que a maioria vai responder. Quem fica fora da manada ganha uma vaquinha.',
     passos: [
@@ -233,6 +246,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [4, 12],
+    minutos: 35,
     categorias: ['palavras', 'blefe', 'deducao'],
     resumo: 'De olhos fechados, o Oráculo adivinha palavras ouvindo os deuses. Os Deuses ajudam, os Titãs enganam e as Moiras querem empate. No fim, ele proclama a profecia.',
     passos: [

@@ -233,7 +233,7 @@ window.IGOTECA_JOGOS = [
     celulares: 'cada',
     tipo: 'versus',
     jogadores: [4, 12],
-    categorias: ['palavras', 'blefe'],
+    categorias: ['palavras', 'blefe', 'deducao'],
     resumo: 'De olhos fechados, o Oráculo adivinha palavras ouvindo os deuses. Os Deuses ajudam, os Titãs enganam e as Moiras querem empate. No fim, ele proclama a profecia.',
     passos: [
       'A mesa escolhe o Oráculo e quem controla. O Oráculo fecha os olhos; os outros recebem um papel secreto e veem a palavra da vez.',

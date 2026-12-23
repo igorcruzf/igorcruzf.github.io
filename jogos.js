@@ -273,7 +273,7 @@ window.IGOTECA_JOGOS = [
     passos: [
       'Duas tripulações, cada uma com seu capitão. Só os capitães veem o mapa: onde estão os tesouros de cada lado e onde o Kraken dorme.',
       'Na sua vez, o capitão fala uma palavra e um número: para MANGA e BANANA, “fruta, 2”.',
-      'A tripulação conversa e cava uma ilha por vez. Achou tesouro seu, pode seguir; ilha deserta ou tesouro do rival passa a vez.',
+      'A tripulação conversa e marca todas as ilhas que acha que são. Elas abrem uma por uma, mostrando os acertos e os erros, e a vez passa.',
       'Vence quem achar todos os seus tesouros primeiro. Quem cavar na ilha do Kraken perde na hora.',
     ],
     observacao: 'Mais de 700 palavras em 14 temas. Com 2 pessoas, ou se a turma quiser jogar junta, o rival é de mentira.',

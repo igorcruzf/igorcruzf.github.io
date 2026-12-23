@@ -26,7 +26,7 @@
 
   const BASE = new URL('.', (document.currentScript && document.currentScript.src) || location.href).href;
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const FONTES = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..900,50..100&family=Figtree:wght@400..800&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Archivo:wght@900&family=Jacques+Francois+Shadow&family=Mountains+of+Christmas:wght@700&family=Baloo+2:wght@800&family=Archivo+Black&family=Big+Shoulders+Stencil+Display:wght@800&family=Bowlby+One&family=Righteous&family=Lilita+One&family=Cinzel:wght@900&display=swap';
+  const FONTES = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..900,50..100&family=Figtree:wght@400..800&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Archivo:wght@900&family=Jacques+Francois+Shadow&family=Mountains+of+Christmas:wght@700&family=Baloo+2:wght@800&family=Archivo+Black&family=Big+Shoulders+Stencil+Display:wght@800&family=Bowlby+One&family=Righteous&family=Lilita+One&family=Cinzel:wght@900&family=Grenze+Gotisch:wght@900&display=swap';
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,6 +84,8 @@
         return `<div class="capa capa-ponteiro" aria-hidden="true"><svg viewBox="0 0 200 110"><path d="M8 102a92 92 0 0 1 184 0z" fill="#231E33"/><path d="M16 102a84 84 0 0 1 168 0z" fill="#FFFDF7"/><path d="M100 102L129.4 23.3A84 84 0 0 1 169.2 54.4z" fill="#FFC93C"/><path d="M100 102L138.8 27.5A84 84 0 0 1 162.9 46.3z" fill="#FF8A3D"/><path d="M100 102L147.6 32.8A84 84 0 0 1 155.7 39.1z" fill="#F2545B"/><path d="M100 102 140.3 37.5" stroke="#1FA8A0" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="102" r="11" fill="#231E33" stroke="#FFFDF7" stroke-width="3"/></svg><span>Pon<b>teiro</b></span></div>`;
       case 'oraculo':
         return `<div class="capa capa-oraculo" aria-hidden="true"><svg viewBox="0 0 120 120"><path d="M60 14V4M32 24l-6-9M88 24l6-9M16 38 7 32M104 38l9-6" stroke="#E8C468" stroke-width="5" stroke-linecap="round"/><path d="M10 62Q60 16 110 62Q60 108 10 62Z" fill="#F6F1E6" stroke="#E8C468" stroke-width="5" stroke-linejoin="round"/><circle cx="60" cy="62" r="21" fill="#2C2568" stroke="#E8C468" stroke-width="4"/><circle cx="60" cy="62" r="9" fill="#0E0C27"/><circle cx="66" cy="55" r="4.5" fill="#fff"/></svg><span>Oráculo</span></div>`;
+      case 'kraken':
+        return `<div class="capa capa-kraken" aria-hidden="true"><svg viewBox="0 0 160 100"><g fill="#2E8580"><path d="M101.3 46.5Q101.2 53 97.7 59Q94.3 65.1 87.4 68.9Q80.5 72.8 73.2 75.5Q65.9 78.2 58 79.6Q50 80.9 42 79.7Q34 78.4 26.5 75.9Q19 73.3 12.6 69.1Q6.1 64.9 3.5 58.7Q0.8 52.5 0.7 46.2Q0.6 40 0.7 33.8Q0.8 27.5 1.8 20.4Q2.8 13.3 8.5 7.5Q14.3 1.6 24 1.4Q33.8 1.1 41.9 3.1Q50 5.1 57.3 5Q64.7 4.8 73 5.6Q81.4 6.3 87.6 10.7Q93.8 15.2 96.6 21.3Q99.5 27.5 100.4 33.7Q101.4 40 101.3 46.5Z" transform="translate(15 24) scale(1.24 .8)"/></g><path d="M101.3 46.5Q101.2 53 97.7 59Q94.3 65.1 87.4 68.9Q80.5 72.8 73.2 75.5Q65.9 78.2 58 79.6Q50 80.9 42 79.7Q34 78.4 26.5 75.9Q19 73.3 12.6 69.1Q6.1 64.9 3.5 58.7Q0.8 52.5 0.7 46.2Q0.6 40 0.7 33.8Q0.8 27.5 1.8 20.4Q2.8 13.3 8.5 7.5Q14.3 1.6 24 1.4Q33.8 1.1 41.9 3.1Q50 5.1 57.3 5Q64.7 4.8 73 5.6Q81.4 6.3 87.6 10.7Q93.8 15.2 96.6 21.3Q99.5 27.5 100.4 33.7Q101.4 40 101.3 46.5Z" transform="translate(21 28.5) scale(1.12 .69)" fill="#F3D79B"/><g fill="#4A1A5C"><path d="M0.2 117Q2 107.9 3.4 103.2Q4.7 98.5 6.9 93.7Q9.1 88.9 12.8 84.7Q16.4 80.4 21.6 77.8Q26.8 75.1 32.7 75.5Q38.7 75.9 43.1 80Q47.5 84.2 47.3 90Q47.1 95.9 42.2 98.7Q37.4 101.5 33.5 98.2Q29.7 95 30.5 94.7Q31.4 94.5 34.4 95.8Q37.4 97.1 39.4 95.1Q41.4 93.1 40.8 90.5Q40.1 87.9 37.8 86.7Q35.5 85.5 32.8 85.9Q30.1 86.4 27.8 88.3Q25.6 90.2 24 93.1Q22.5 95.9 21.7 99.4Q20.8 102.8 20.4 106.7Q20.1 110.6 20 114.8Z"/><path d="M129.5 114.6Q134.7 98.6 137.3 90.7Q139.8 82.8 141.8 75.2Q143.9 67.5 144.9 60.1Q145.9 52.7 145.1 45.8Q144.3 38.9 141.1 33.3Q137.9 27.6 132.5 25Q127.1 22.3 121.7 24.5Q116.3 26.6 115.9 32.5Q115.6 38.3 121.8 39.4Q128 40.5 128.6 41.1Q129.3 41.7 120.5 41.9Q111.7 42.1 110.3 32.3Q108.9 22.5 117.6 16.8Q126.3 11.2 136.4 14Q146.4 16.8 152.8 24.7Q159.3 32.7 161.9 42.1Q164.5 51.6 164.6 60.9Q164.7 70.3 163.6 79.1Q162.5 88 161 96.4Q159.5 104.9 158 113.1Z"/></g><g fill="#F08FB0"><circle cx="15.7" cy="108.4" r="3.2"/><circle cx="17.1" cy="100.2" r="2.9"/><circle cx="19.6" cy="93.3" r="2.7"/><circle cx="23" cy="88.1" r="2.4"/><circle cx="27.2" cy="84.6" r="2.2"/><circle cx="31.9" cy="82.9" r="2"/><circle cx="36.3" cy="83.1" r="1.8"/><circle cx="39.5" cy="84.5" r="1.6"/><circle cx="42.2" cy="87.4" r="1.5"/><circle cx="43.2" cy="90.3" r="1.3"/><circle cx="43.1" cy="93" r="1.2"/><circle cx="42" cy="95.4" r="1.1"/><circle cx="40.4" cy="97" r="0.9"/><circle cx="38.3" cy="98" r="0.8"/><circle cx="35.9" cy="98.2" r="0.7"/><circle cx="141.8" cy="97.1" r="4.5"/><circle cx="145.2" cy="85.1" r="4.2"/><circle cx="147.9" cy="74.2" r="3.9"/><circle cx="149.7" cy="64.2" r="3.7"/><circle cx="150.5" cy="55.4" r="3.4"/><circle cx="150.2" cy="46.6" r="3.2"/><circle cx="148.6" cy="39.1" r="3"/><circle cx="145.8" cy="32.2" r="2.8"/><circle cx="142" cy="26.9" r="2.6"/><circle cx="137.1" cy="22.7" r="2.4"/><circle cx="132.2" cy="20.4" r="2.2"/><circle cx="127.8" cy="19.5" r="2"/><circle cx="122.4" cy="20.1" r="1.9"/><circle cx="119.1" cy="21.4" r="1.7"/><circle cx="115.5" cy="24.2" r="1.6"/><circle cx="113.1" cy="28" r="1.4"/><circle cx="112.3" cy="32.4" r="1.3"/><circle cx="113.2" cy="36.9" r="1.1"/><circle cx="115.2" cy="40" r="0.9"/></g></svg><span>Kraken</span></div>`;
       case 'igoteca':
         return `<div class="capa capa-igoteca" aria-hidden="true"><span>Igo<i>teca</i></span><u><b></b><b></b><b></b><b></b><b></b><b></b><b></b></u></div>`;
       case 'duvido':
@@ -278,6 +280,9 @@
 }
 .capa-oraculo svg { width: 30cqi; height: auto; display: block; filter: drop-shadow(0 0 3cqi rgba(232, 196, 104, .45)); }
 .capa-oraculo span { font-family: 'Cinzel', 'Fraunces', Georgia, serif; font-weight: 900; font-size: 11cqi; line-height: 1; letter-spacing: .04em; color: #E8C468; text-shadow: 0 .6cqi 0 rgba(0, 0, 0, .35); }
+.capa-kraken { background: #0B4F55 radial-gradient(ellipse 70% 60% at 50% 105%, #083B42, transparent); }
+.capa-kraken svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.capa-kraken span { position: relative; font-family: 'Grenze Gotisch', 'Fraunces', Georgia, serif; font-weight: 900; font-size: 21cqi; line-height: 1; color: #1C1712; transform: translate(-1.5cqi, 0.5cqi); }
 .capa-ponteiro { background: #F5EFE2; display: grid; place-items: center; align-content: center; gap: 1cqi; padding: 2cqi; }
 .capa-ponteiro svg { width: 46cqi; height: auto; display: block; }
 .capa-ponteiro span { font-family: 'Righteous', 'Fraunces', Georgia, serif; font-size: 11cqi; line-height: 1; color: #231E33; }
@@ -643,7 +648,8 @@ h2:focus { outline: none; }
 
 /* ---------- lembrete ---------- */
 .lembrete {
-  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2147483000;
+  /* no alto: embaixo ficaria em cima do botão principal do jogo */
+  position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 2147483000;
   display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 24px); min-height: 50px; padding: 5px 16px; border-radius: 25px;
   font-family: 'Figtree', system-ui, sans-serif; font-size: 15px; font-weight: 600; line-height: 1.2; color: #FFF6E4; background: #3A2416; box-shadow: 0 0 0 2px #9A6A40, 0 12px 26px -8px rgba(0, 0, 0, .6);
 }
@@ -653,7 +659,8 @@ h2:focus { outline: none; }
 
 /* ---------- aba ---------- */
 .aba {
-  position: fixed; right: 0; bottom: calc(168px + env(safe-area-inset-bottom)); z-index: 2147482999;
+  /* o jogo pode mudar a altura da aba (--mesa-aba-topo e --mesa-aba-base) quando ela tapa algo importante */
+  position: fixed; right: 0; top: var(--mesa-aba-topo, auto); bottom: var(--mesa-aba-base, calc(168px + env(safe-area-inset-bottom))); z-index: 2147482999;
   writing-mode: vertical-rl; min-height: 84px; width: 32px; padding: 0 5px 0 0; display: grid; place-items: center;
   border: 2px solid #9A6A40; border-right: 0; border-radius: 12px 0 0 12px; background: #3A2416; color: #FFF6E4;
   font: 700 14px/1 'Figtree', system-ui, sans-serif; letter-spacing: .04em; box-shadow: -4px 6px 16px -6px rgba(0, 0, 0, .6);
@@ -664,6 +671,16 @@ h2:focus { outline: none; }
 .foi p { flex: 1 1 150px; }
 .foi .botao { width: auto; min-height: 46px; }
 .rodape { margin-top: 12px; }
+.turma { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.turma li { min-width: 0; max-width: 100%; }
+.pessoa { display: flex; align-items: center; gap: 9px; max-width: 100%; min-height: 46px; padding: 4px 16px 4px 5px; border: 1.5px solid #DCD1BA; border-radius: 999px; background: #FBF7EE; text-align: left; line-height: 1.15; }
+button.pessoa { border-color: #9A6A40; }
+button.pessoa:active { background: #EFE3CC; }
+.pessoa i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #1D1207; font-style: normal; font-weight: 800; }
+.pessoa span { min-width: 0; }
+.pessoa b, .pessoa small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pessoa small { font-size: 13px; color: #5E564A; }
+.longe i { filter: grayscale(.8); opacity: .55; }
 
 @media (max-height: 560px) { .cena-miolo { gap: 6px; } .palco { width: 50dvh; } .recado { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, *::backdrop { animation: none !important; transition: none !important; } }
@@ -685,7 +702,7 @@ h2:focus { outline: none; }
     const host = document.createElement('div');
     host.id = 'igoteca-mesa';
     raiz = host.attachShadow({ mode: 'open' });
-    raiz.innerHTML = `<style>${CAPAS_CSS}${CSS}</style><dialog class="folha" aria-labelledby="titulo"></dialog><dialog class="cena" aria-labelledby="cena-titulo"></dialog><div class="lembrete" role="status" hidden></div><button class="aba" data-faz="painel" aria-label="Mesa: convidar, trocar de jogo ou voltar" hidden>Mesa</button>`;
+    raiz.innerHTML = `<style>${CAPAS_CSS}${CSS}</style><dialog class="folha" aria-labelledby="titulo"></dialog><dialog class="cena" aria-labelledby="cena-titulo"></dialog><div class="lembrete" role="status" hidden></div><button class="aba" data-faz="painel" aria-label="Mesa: quem está, convidar, trocar de jogo ou voltar" hidden>Mesa</button>`;
     [folha, cena] = raiz.querySelectorAll('dialog');
     lembrete = raiz.querySelector('.lembrete');
     aba = raiz.querySelector('.aba');
@@ -748,14 +765,15 @@ h2:focus { outline: none; }
 
   // ---------------------------------------------------------------- sala conectada
 
-  let sala = null; // { id, url, ver(), ir(jogo, code), cancela(), solta() }
+  let sala = null; // { id, url, ver(), ir(jogo, code), cancela(), passa(quem), votos, nota(quem), opcoes(), solta() }
 
   /**
-   * Liga a Mesa na sala aberta. `fonte` é uma Salas.Room, ou um objeto { subscribe, ver, ir, cancela }
-   * para quem tem a própria sincronização (o Academia). `lembrete: false`: a página mostra do jeito
-   * dela para onde a mesa foi (a Igoteca).
+   * Liga a Mesa na sala aberta. `fonte` é uma Salas.Room, ou um objeto { subscribe, ver, ir, cancela,
+   * passa, kickStatus, voteKick } para quem tem a própria sincronização (o Academia). `lembrete: false`:
+   * a página mostra do jeito dela para onde a mesa foi (a Igoteca). No painel, `nota(quem)` é o que o
+   * jogo escreve ao lado do nome (o time, por exemplo), e `opcoes()` são botões dele: [{ texto, faz }].
    */
-  function conecta(id, fonte, { convite: url, lembrete: lembra = true } = {}) {
+  function conecta(id, fonte, { convite: url, lembrete: lembra = true, nota = () => '', opcoes = () => [] } = {}) {
     desconecta(true);
     const ver = fonte.ver || (() => {
       const c = fonte.current;
@@ -766,6 +784,7 @@ h2:focus { outline: none; }
         eu: c.player,
         host: c.host,
         gente: c.players.filter((p) => !p.away || (c.player && p.id === c.player.id)),
+        todos: c.players, // com quem está ausente
         goto: c.goto || null,
         passe: c.hostPass || null,
         perto: (id) => c.online.has(id),
@@ -774,14 +793,15 @@ h2:focus { outline: none; }
     const ir = fonte.ir || ((jogo, code) => fonte.goTo(jogo, code));
     const cancela = fonte.cancela || (() => fonte.cancelGoTo());
     const passa = fonte.passa || ((quem) => fonte.passHost(quem));
-    sala = { id, url, ver, ir, cancela, passa, lembra };
-    sala.solta = fonte.subscribe(mudou);
+    const votos = fonte.kickStatus ? { de: (quem) => fonte.kickStatus(quem), da: (quem, sim) => fonte.voteKick(quem, sim) } : null;
+    sala = { id, url, ver, ir, cancela, passa, votos, nota, opcoes, lembra };
+    sala.solta = fonte.subscribe(novidade);
     if (viagem && viagem.para === id) viagem.conectou = true;
     // Quem trocou de jogo ainda pode estar abrindo a sala: o jogo não desiste antes da Mesa.
     if (espera && espera.id === id && espera.code === ver().code && fonte.waitAtLeast) fonte.waitAtLeast(60000);
     guarda.poe('sessionStorage', 'igoteca:volta', null);
     escondeLembrete();
-    mudou();
+    novidade();
   }
 
   // De que mesa da Igoteca cada sala veio, para a turma voltar para a mesma. `ida` é o código da
@@ -830,6 +850,11 @@ h2:focus { outline: none; }
   const NA_HORA = 10 * 60 * 1000; // troca mais velha que isso não puxa ninguém: só lembra
   const VELHA = 6 * 60 * 60 * 1000;
 
+  /** Um erro aqui não pode derrubar a tela do jogo: ele vai para o console, e a partida segue. */
+  function novidade() {
+    try { mudou(); } catch (e) { setTimeout(() => { throw e; }); }
+  }
+
   /** Algo mudou na sala (chamado a cada novidade). */
   function mudou() {
     if (!sala) return;
@@ -838,22 +863,25 @@ h2:focus { outline: none; }
     const v = sala.ver();
     confereEspera(v);
     if (viagem) { confereChegada(v); return; }
-    if (tela && tela.redesenha) tela.redesenha();
+    const saiu = sala.dentro && !v.eu; // me tiraram, ou saí em outro aparelho
+    sala.dentro = !!v.eu;
+    if (saiu && folha && folha.open) folha.close();
+    if (tela && tela.redesenha && folha.open) tela.redesenha(); // recém-fechada, a folha não volta
     const g = v.goto;
     if (partida && !partida.foi && (!g || g.id !== partida.id)) {
       const { quem, souEu } = partida;
       fechaCena();
       if (!g && !souEu) avisa(`${esc(quem)} desistiu da troca.`, '', 4000);
     }
-    if (!g) {
-      if (lembrete && lembrete.dataset.id) escondeLembrete();
-      return;
+    const idade = g && v.eu ? Date.now() - g.ts : Infinity;
+    if (idade <= VELHA) {
+      if (partida || preparando) return;
+      if (!vistos.has(g.id) && idade <= NA_HORA && g.puxa !== false) { abreTroca(g); return; }
     }
-    if (!v.eu || partida || preparando) return;
-    const idade = Date.now() - g.ts;
-    if (idade > VELHA) return;
-    if (!vistos.has(g.id) && idade <= NA_HORA && g.puxa !== false) abreTroca(g);
-    else if (g.code && !dispensados.has(g.id) && !(lembrete && lembrete.dataset.id === g.id)) lembraTroca(g);
+    if (relogioAviso) return; // tem um aviso rápido na tela: os que ficam esperam ele sumir
+    if (idade <= VELHA && g.code && !dispensados.has(g.id)) {
+      if (!lembrete || lembrete.dataset.id !== g.id) lembraTroca(g);
+    } else if (!avisaVoto(v) && lembrete && lembrete.dataset.id) escondeLembrete();
   }
 
   // ---------------------------------------------------------------- quem organiza
@@ -889,29 +917,94 @@ h2:focus { outline: none; }
     try { sala.passa(p.id); } catch { /* saiu bem agora */ }
   }
 
-  /** Botão para quem organiza passar o papel (vazio para os outros). O jogo põe na lista de pessoas. */
+  /** Os jogos antigos ainda em cache põem este botão na lista de pessoas deles. */
   function botaoPassa(id, classe) {
-    if (!sala || !organizo()) return '';
-    const v = sala.ver();
-    if (id === v.eu.id || !v.gente.some((p) => p.id === id) || !alcanca(v, id)) return '';
+    if (!sala || !podePassar(sala.ver(), id)) return '';
     return `<button type="button" class="${esc(classe)}" style="flex:1 0 100%" data-mesa-passa="${esc(id)}">Passar a organização</button>`;
   }
 
-  function passa(id) {
-    if (!sala || !organizo()) return;
-    const p = sala.ver().gente.find((x) => x.id === id);
-    if (!p) return;
+  // ---------------------------------------------------------------- pessoas
+
+  const todos = (v) => v.todos || v.gente;
+  const podePassar = (v, id) => organizo() && id !== v.eu.id && v.gente.some((p) => p.id === id) && alcanca(v, id);
+  const sumiu = (v, p) => p.id !== v.eu.id && (!!p.away || (!!v.perto && !v.perto(p.id)));
+
+  /** O que se escreve ao lado do nome: quem é, o time, se sumiu e se já tem voto para tirar. */
+  function notaDe(v, p) {
+    const eu = p.id === v.eu.id;
+    const k = sala.votos && !eu && sala.votos.de(p.id);
+    return [
+      eu ? 'você' : '',
+      sala.nota(p.id),
+      v.host && v.host.id === p.id ? 'organiza' : '',
+      sumiu(v, p) ? (p.away ? 'ausente' : 'sem conexão') : '',
+      k && k.votes ? `${k.votes} de ${k.needed} ${k.needed === 1 ? 'voto' : 'votos'} para sair` : '',
+    ].filter(Boolean).join(', ');
+  }
+
+  const listaDeGente = (v) => `<ul class="turma" aria-label="Quem está na mesa">${todos(v).map((p, i) => {
+    const nota = notaDe(v, p);
+    const dentro = `<i style="--c:${CORES[i % CORES.length]}">${esc(inicial(p.name))}</i><span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
+    const mexe = p.id !== v.eu.id && (sala.votos || podePassar(v, p.id));
+    return `<li${sumiu(v, p) ? ' class="longe"' : ''}>${mexe ? `<button type="button" class="pessoa" data-faz="pessoa" data-id="${esc(p.id)}">${dentro}</button>` : `<div class="pessoa">${dentro}</div>`}</li>`;
+  }).join('')}</ul>`;
+
+  /** Uma pessoa da mesa: passar a organização para ela, ou votar para tirar quem foi embora. */
+  function pessoa(id) {
+    const v = sala && sala.ver();
+    if (!v || !v.eu) return;
+    const p = todos(v).find((x) => x.id === id);
+    if (!p || id === v.eu.id) { painel(); return; } // saiu enquanto eu olhava
+    const como = [
+      v.host && v.host.id === id ? 'Organiza a mesa.' : '',
+      p.away ? 'Está ausente: o celular não responde há um tempo.' : sumiu(v, p) ? 'Está sem conexão agora.' : '',
+    ].filter(Boolean).join(' ');
+    const passo = podePassar(v, id);
+    const k = sala.votos && sala.votos.de(id);
+    const antes = notaDe(v, p);
     abreFolha(`
-      ${cabeca('Passar a organização')}
-      <p><b>${esc(p.name)}</b> passa a começar as partidas e a levar a mesa para outro jogo. Para ter de volta, é só pedir.</p>
-      <div class="pilha">
-        <button class="botao vermelho" data-faz="passaMesmo" data-id="${esc(id)}">Passar para ${esc(p.name)}</button>
-        <button class="botao claro" data-faz="fecha">Cancelar</button>
-      </div>`, 'passa');
+      ${cabeca(esc(p.name), 'painel')}
+      ${como ? `<p>${como}</p>` : ''}
+      ${passo ? `<div class="pilha"><button class="botao" data-faz="passaMesmo" data-id="${esc(id)}">Passar a organização</button>
+        <p class="leve meio">Quem organiza começa as partidas e leva a mesa para outro jogo. Para ter de volta, é só pedir.</p></div>` : ''}
+      ${k ? `<div class="pilha">${votacao(id, k)}</div>` : ''}`,
+    `pessoa ${id}`, () => {
+      const agora = sala.ver();
+      const q = todos(agora).find((x) => x.id === id);
+      if (!q || notaDe(agora, q) !== antes || podePassar(agora, id) !== passo || (k && sala.votos.de(id).mine !== k.mine)) pessoa(id);
+    });
+  }
+
+  /** Os botões para tirar alguém da mesa, e o que falta para a pessoa sair. */
+  function votacao(id, { votes, needed, mine }) {
+    const falta = needed - votes;
+    const botao = (sim, texto) => `<button class="botao claro" data-faz="voto" data-id="${esc(id)}" data-sim="${sim ? '1' : ''}">${texto}</button>`;
+    const nota = (texto) => `<p class="leve meio">${texto}</p>`;
+    // Votaram, e depois alguém saiu: os votos que já tem bastam, mas a conta só é feita quando chega um voto.
+    if (votes && falta <= 0) return botao(true, 'Tirar da mesa') + (mine ? botao(false, 'Desfazer meu voto') : '') + nota('Já tem votos para isso.');
+    if (mine) return botao(false, 'Desfazer meu voto') + nota(`Você votou para tirar. ${falta === 1 ? 'Falta 1 voto' : `Faltam ${falta} votos`}.`);
+    return botao(true, needed === 1 ? 'Tirar da mesa' : 'Votar para tirar da mesa')
+      + nota(`Para quem foi embora ou ficou sem celular. ${needed === 1 ? 'Basta o seu voto.' : `Sai com ${needed} votos${votes ? `, e já tem ${votes}` : ''}.`}`);
+  }
+
+  /** Votaram para tirar alguém: chama quem ainda não votou. Devolve false se não há o que avisar. */
+  function avisaVoto(v) {
+    if (!sala.votos || !sala.lembra || !v.eu) return false;
+    for (const p of todos(v)) {
+      const k = sala.votos.de(p.id);
+      const id = `voto ${p.id} ${k.votes}`;
+      if (!k.votes) for (const d of dispensados) if (d.startsWith(`voto ${p.id} `)) dispensados.delete(d); // desistiram: outra votação avisa de novo
+      if (p.id === v.eu.id || !k.votes || k.mine || dispensados.has(id)) continue;
+      if (lembrete && lembrete.dataset.id === id) return true;
+      avisa(`<b>${esc(p.name)}</b> foi embora? ${k.votes} de ${k.needed} ${k.needed === 1 ? 'voto' : 'votos'} para tirar da mesa.`, `<button data-faz="pessoa" data-id="${esc(p.id)}">Votar</button>${FECHA}`);
+      lembrete.dataset.id = id;
+      return true;
+    }
+    return false;
   }
 
   // ---------------------------------------------------------------- aba "Mesa"
-  // Igual em todos os jogos, em qualquer momento da partida: convidar, trocar de jogo e voltar.
+  // Igual em todos os jogos, em qualquer momento da partida: quem está na mesa, convidar, trocar de jogo e voltar.
 
   /** De que mesa este jogo de celular só saiu (null se não veio de uma). */
   function volta() {
@@ -943,18 +1036,22 @@ h2:focus { outline: none; }
     const foi = g && acha(g.game);
     if (g && !foi) carregaJogos().then(() => { if (tela && tela.nome === 'painel') painel(); }, () => {});
     const eraEu = organizo();
-    const retrato = () => { const x = sala.ver(); return JSON.stringify([x.gente.map((p) => p.name), organizo(), x.goto && x.goto.id]); };
+    const opcoes = sala.opcoes();
+    const mexe = todos(c).length > 1 && (sala.votos || eraEu);
+    const retrato = () => { const x = sala.ver(); return JSON.stringify([todos(x).map((p) => [p.name, notaDe(x, p), sumiu(x, p)]), organizo(), x.goto && x.goto.id, sala.opcoes().map((o) => o.texto)]); };
     const antes = retrato();
     abreFolha(`
       ${cabeca('Mesa')}
       ${foi ? `<div class="foi"><p>A mesa foi para <b>${esc(foi.nome)}</b>.</p><button class="botao vermelho" data-faz="irTambem">Ir também</button></div>` : ''}
-      <p class="leve">Sala <b>${esc(c.code)}</b>, ${c.gente.length === 1 ? 'só você por enquanto' : `${c.gente.length} pessoas: ${esc(lista(c.gente.map((p) => p.name)))}`}.</p>
+      <p class="leve">Sala <b>${esc(c.code)}</b>${todos(c).length === 1 ? ', só você por enquanto' : ''}.${mexe ? ` Toque num nome para ${[eraEu ? 'passar a organização' : '', sala.votos ? 'tirar quem foi embora' : ''].filter(Boolean).join(' ou ')}.` : ''}</p>
+      ${listaDeGente(c)}
       <div class="pilha">
         <button class="botao" data-faz="estante">Trocar de jogo</button>
         ${eraEu
           ? '<button class="botao claro" data-faz="casa">Voltar todo mundo para a Igoteca</button>'
           : `<a class="botao claro" href="${esc(endereco(IGOTECA, (casa() || {}).mesa))}">Ver a Igoteca</a>`}
         <button class="botao claro" data-faz="convite">Convidar mais gente</button>
+        ${opcoes.map((o) => `<button class="botao claro" data-faz="opcao" data-id="${esc(o.texto)}">${esc(o.texto)}</button>`).join('')}
       </div>
       ${eraEu ? '' : `<p class="leve meio rodape">Quem leva a mesa é <b>${esc(c.host ? c.host.name : 'quem organiza')}</b>. Na Igoteca você vai sozinho, e pode voltar.</p>`}`,
     'painel', () => { if (retrato() !== antes) painel(); });
@@ -962,7 +1059,7 @@ h2:focus { outline: none; }
 
   // ---------------------------------------------------------------- lembrete
 
-  let relogioAviso = 0;
+  let relogioAviso = 0; // diferente de zero: o aviso que está na tela some sozinho
 
   // O aviso se fecha, mas o caminho continua na aba "Mesa".
   const FECHA = '<button class="x" data-faz="dispensa" aria-label="Fechar o aviso">×</button>';
@@ -976,10 +1073,11 @@ h2:focus { outline: none; }
     lembrete.classList.toggle('com-botao', !!botoes);
     delete lembrete.dataset.id;
     lembrete.hidden = false;
-    if (some) relogioAviso = setTimeout(escondeLembrete, some);
+    relogioAviso = some ? setTimeout(() => { escondeLembrete(); mudou(); }, some) : 0;
   }
   function escondeLembrete() {
     clearTimeout(relogioAviso);
+    relogioAviso = 0;
     if (!lembrete) return;
     lembrete.hidden = true;
     delete lembrete.dataset.id;
@@ -993,7 +1091,7 @@ h2:focus { outline: none; }
     carregaJogos().then(() => {
       const j = acha(g.game);
       const v = sala && sala.ver();
-      if (!j || !v || !v.goto || v.goto.id !== g.id || dispensados.has(g.id)) { esquece(); return; }
+      if (!j || !v || !v.goto || v.goto.id !== g.id || dispensados.has(g.id) || relogioAviso) { esquece(); return; }
       avisa(`A mesa foi para ${esc(j.nome)}`, `<button data-faz="irTambem">Ir também</button>${FECHA}`);
       lembrete.dataset.id = g.id;
     }, esquece);
@@ -1399,7 +1497,7 @@ h2:focus { outline: none; }
   const botao = (classe) => `<button type="button" class="${esc(classe)}" data-mesa-estante>Trocar de jogo</button>`;
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-mesa-estante]')) estante();
     const b = e.target.closest && e.target.closest('[data-mesa-passa]');
-    if (b) passa(b.dataset.mesaPassa);
+    if (b) pessoa(b.dataset.mesaPassa);
   });
 
   const acoes = {
@@ -1417,9 +1515,27 @@ h2:focus { outline: none; }
       puxa(j, temSala(j) ? codigoNovo() : '', b);
     },
     casa: (b) => sala && puxa(IGOTECA, (casa() || {}).mesa || codigoNovo(), b),
+    pessoa: (b) => pessoa(b.dataset.id),
     passaMesmo(b) {
       folha.close();
       try { sala.passa(b.dataset.id); } catch (e) { avisa(esc(e.message), '', 4000); }
+    },
+    voto(b) {
+      const p = todos(sala.ver()).find((x) => x.id === b.dataset.id);
+      if (!p) return;
+      try {
+        if (!sala.votos.da(p.id, !!b.dataset.sim)) return; // a folha se redesenha com o voto
+        folha.close();
+        avisa(`<b>${esc(p.name)}</b> saiu da mesa.`, '', 4000);
+      } catch (e) {
+        folha.close();
+        avisa(esc(e.message), '', 4000);
+      }
+    },
+    opcao(b) {
+      const o = sala.opcoes().find((x) => x.texto === b.dataset.id);
+      folha.close();
+      if (o) o.faz();
     },
     async enviaLink(b) {
       const url = convitePara();
@@ -1465,10 +1581,23 @@ h2:focus { outline: none; }
       if (lembrete.dataset.id) dispensados.add(lembrete.dataset.id);
       fechaAvisoVolta();
       escondeLembrete();
+      mudou(); // pode ter outro aviso esperando
     },
     painel,
     convite,
   };
+
+  // Toque duplo: o primeiro abre, troca ou fecha a folha, e o segundo cairia no que apareceu embaixo do
+  // dedo ("Votar" viraria "Desfazer meu voto"). Logo em seguida e no mesmo lugar, o segundo não conta.
+  let toque = null;
+  window.addEventListener('click', (e) => {
+    const antes = toque;
+    toque = { x: e.clientX, y: e.clientY, em: e.timeStamp, meu: !!raiz && e.target === raiz.host };
+    if (!antes || !(antes.meu || toque.meu) || !e.detail) return; // detail 0 é teclado, que não tem lugar
+    if (toque.em - antes.em > 450 || Math.hypot(toque.x - antes.x, toque.y - antes.y) > 24) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
 
   // Voltar pelo botão do navegador traz a página congelada no meio da partida: solta a cena.
   window.addEventListener('pageshow', (e) => {
@@ -1491,7 +1620,7 @@ h2:focus { outline: none; }
     relogioAviso = setTimeout(() => { fechaAvisoVolta(); escondeLembrete(); }, 7000);
   });
 
-  window.Mesa = { capa, CAPAS_CSS, conecta, desconecta, convite, estante, sorteio, botao, botaoPassa, passa, recebe, chegada, detalhe, vai: acoes.irTambem, jaVi: marcaVisto, CORES, inicial, qrMatriz };
+  window.Mesa = { capa, CAPAS_CSS, conecta, desconecta, convite, estante, sorteio, botao, botaoPassa, passa: pessoa, recebe, chegada, detalhe, vai: acoes.irTambem, jaVi: marcaVisto, CORES, inicial, qrMatriz };
 
   try { abreChegada(); } catch (e) { console.error(e); fechaCena(); }
 })();

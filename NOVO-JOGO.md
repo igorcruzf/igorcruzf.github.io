@@ -154,7 +154,8 @@ Criar a sala chama `setup`. O que acontece com as pessoas depois disso também c
 | `$rename` | `ev.by` trocou de nome | nada |
 
 **Ausente não é quem saiu.** Celular com a tela apagada fica ausente em um minuto e volta sozinho. Não espere por
-essa pessoa, mas também não a tire. Se ela tinha um papel importante, deixe outra assumir (`helm`, no `kraken`).
+essa pessoa, mas também não a tire. Se ela tinha um papel importante, deixe outra assumir (`helm`, no `kraken`). Com
+a mesa pequena pode não sobrar quem assuma: mostre a saída na própria tela (`stuck`, no `kraken`).
 
 `ctx.roster` diz quem está: `present()` (participando), `active()` (com os ausentes), `list` (também quem já
 saiu), `get(id)` e `host()` (quem organiza, que pode mudar no meio da partida).
@@ -169,8 +170,9 @@ que não aparece no primeiro teste (nome repetido, sala que sumiu, quem foi tira
 - A tela inteira se redesenha a cada novidade da sala. O que a pessoa está digitando mora em `S.drafts`, o foco
   volta por `focusSelector`, e só anima o que acabou de mudar (`S.seen`).
 - Todo texto que veio de alguém passa por `h()` antes de ir para o HTML.
-- Botão que muda de sentido depois do toque ignora toques por 700 ms (`S.busyUntil`): toque duplo jogaria duas
-  vezes.
+- Quando a fase muda, os botões da partida ignoram toques por 700 ms (`S.busyUntil`, em `render`). O botão embaixo
+  do dedo já é outro: um toque duplo em "Cavar" começava a partida seguinte, e bastava outra pessoa encerrar a fase
+  um instante antes do seu toque. Botão novo entra nessa regra sozinho; a lista `ANYTIME` diz os que não esperam.
 - `document.documentElement.dataset.screen` diz ao CSS em que tela está: `home`, `lobby`, `game` ou `end`.
 - Todos os jogos dividem o mesmo `localStorage`: toda chave começa com o `id` (`kraken:nome`).
 - `?brokers=` e `?away=` só valem em `localhost`, para testes.
@@ -332,7 +334,8 @@ Na tela:
 - **`confirm()` do navegador**: não aparece em link aberto dentro de outro app, e o botão parece quebrado.
 - **`<li>` com `display: flex` e negrito dentro**: cada pedaço do texto vira uma coluna. Aconteceu no "Como se
   joga".
-- **Aviso flutuante em cima dos botões**: some sozinho ou tem um × que funciona, e o que ele dizia continua na aba.
+- **Aviso flutuante em cima dos botões**: fica no alto, longe do botão da vez, e some sozinho ou tem um × que funciona.
+  O que ele dizia continua na aba.
 - **`dialog.close()` só avisa depois**: fechar uma folha e mudar a sala no mesmo toque abria a folha de novo.
 - **Folha que é só um `<div>` fica embaixo da aba Mesa**, e a aba tapava os botões da direita. Use `<dialog>` com
   `showModal()`, ou deixe uns 20 px de folga desse lado.

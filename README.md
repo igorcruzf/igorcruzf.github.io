@@ -5,7 +5,8 @@ Ludoteca virtual com os jogos de mesa que fui digitalizando. Site estático no G
 
 Para incluir um jogo novo, acrescente uma entrada em `jogos.js` (nome, link, quantas pessoas,
 quantos minutos dura, se é 1 celular só ou cada um no seu, cooperativo ou competitivo) e uma capa
-em `mesa.js` (`.capa-<id>`).
+em `mesa.js` (`.capa-<id>`). O passo a passo inteiro, do primeiro arquivo ao teste, está em
+[NOVO-JOGO.md](NOVO-JOGO.md).
 
 ## A Mesa (`mesa.js`)
 
@@ -23,10 +24,15 @@ Para um jogo novo participar:
 1. `<script src="/mesa.js"></script>` no `<head>`, antes do jogo.
 2. `Mesa.conecta(id, room, { convite: url })` ao abrir a sala e `Mesa.desconecta()` ao fechar
    (`room` é uma `Salas.Room`). Daí em diante a aba "Mesa" aparece sozinha na borda da tela, em
-   qualquer momento da partida: convidar, trocar de jogo e voltar para a Igoteca.
+   qualquer momento da partida: ver quem está, convidar, trocar de jogo, voltar para a Igoteca, passar a
+   organização e votar para tirar quem foi embora. O jogo não precisa de uma lista de pessoas só para isso.
 3. Ao carregar, `Mesa.recebe(id, { cria, entra, erro })` põe na sala nova a turma que veio de outro
    jogo, e devolve `null` se ninguém veio. Se quem trocou de jogo sumir, outra pessoa abre a sala.
-4. Opcional: `Mesa.convite()` e `Mesa.botao(classe)` para ter os mesmos botões dentro do jogo.
+4. Opcional: `Mesa.convite()` e `Mesa.botao(classe)` para ter os mesmos botões dentro do jogo. Em
+   `Mesa.conecta`, `nota: (id) => 'time vermelho'` escreve ao lado do nome da pessoa, e
+   `opcoes: () => [{ texto: 'Encerrar a partida', faz }]` põe botões do jogo no fim da aba.
+5. Se a aba tapar algo importante, o CSS do jogo muda a altura dela com `--mesa-aba-topo` e
+   `--mesa-aba-base` no `:root`.
 
 O que é de todos os jogos fica em `mesa.js`; o jogo só diz como abrir a própria sala. Quem chega pelo
 convite de um jogo recebe também a mesa de onde ele veio (`?mesa=`), para saber voltar.

@@ -83,6 +83,8 @@ Pergunte de uma vez só. O que vem abaixo já está decidido e não precisa ser 
 - Perguntas de confirmação dentro da página (`ask()`), nunca `confirm()`: navegadores dentro de outros
   apps bloqueiam. Só para o que não tem volta.
 - "Como se joga" na tela inicial de todos os jogos, em poucos passos.
+- As regras também se consultam no meio da partida, sem sair dela. Jogo com muito o que lembrar tem um guia completo (veja "O
+  guia do jogo").
 - Palavras comuns nos textos: "quem organiza", e não "host"; "sala", e não "lobby".
 - O que foi digitado some quando a rodada vira.
 - Arrastar é bem-vindo quando é o gesto natural (`ponteiro`, `efeito-manada`).
@@ -290,6 +292,26 @@ mostra a peça, e o celular de cada pessoa guarda só o que é dela. É a opçã
   alcance a tela: tudo o que a partida precisa também se faz pelo celular.
 - Precisa do `salas.js` 1.3 ou mais novo, na pasta `vendor/` do jogo. Na estante, `celulares: ['tela', 'cada']`.
 
+**O guia do jogo.** O livrinho que vem na caixa de um jogo de mesa fica ao lado de cada pessoa a partida inteira. Se o jogo
+tem uma lista para consultar (dicas possíveis, papéis, cartas, tipos de lugar), ele tem um guia no celular, num botão de
+ajuda que está à vista em todas as telas da partida. O modelo é o `helpView` do `enigma-da-mata`:
+
+- **Tudo por escrito, com o desenho ao lado.** Só o desenho obriga a adivinhar; só o texto não deixa reconhecer no mapa ou na
+  carta.
+- **Em abas curtas**, na ordem em que a dúvida aparece: a lista do que é possível, o que cada desenho quer dizer, e como se
+  joga (o começo, a vez e o que vale sempre). Pode rolar: é a única tela da partida que pode.
+- **Abre e fecha sem perder nada.** Quem estava no meio de escolher ou de responder volta para o mesmo ponto. O que está
+  aberto é só deste aparelho (`own()`, e a ação em `anytime`), e nada vai para a partida.
+- **É igual para todo mundo.** Ele fala do jogo, nunca da partida: nem a dica, nem o papel, nem a mão de ninguém. Teste
+  comparando o guia de todos os celulares: tem que sair idêntico.
+- Usa os mesmos textos e desenhos do resto do jogo, sem cópia. Trocou um nome ou uma cor, o guia troca junto.
+
+Jogo simples não precisa de guia: ele só repetiria o "Como se joga".
+
+**Cores.** Liste tudo o que divide a mesma tela (jogadores, times, tipos de lugar, peças) e não deixe tons parecidos em
+grupos diferentes: um jogador azul-claro some em cima do rio. Se a mesma cor tiver que voltar, mude bastante o tom e ponha um
+contorno claro. Confira também como fica para quem tem daltonismo, e deixe forma ou letra junto da cor.
+
 **Um celular só** (`um-celular.html`): sem sala, a página não usa `Base.game`, mas carrega os mesmos dois arquivos. Põe
 `data-screen` no `<html>` ela mesma (`home`, `game`, `end`), usa o mesmo painel, palco e dock, e tira de `Base` o que já
 existe lá: `h`, `ask`, `toast`, `rest`, `resting`.
@@ -434,6 +456,8 @@ No teste:
 - [ ] nada digitado que a mesa já falou, e uma pessoa confirmando basta
 - [ ] "Encerrar a partida" funciona em todas as fases, só na aba Mesa
 - [ ] nada no `app.js` que o `base.js` já faça
+- [ ] quem esquece uma regra consegue consultar no meio da partida, e o guia sai igual em todos os celulares
+- [ ] jogadores, peças e fundo não se confundem pela cor, nem para quem tem daltonismo
 - [ ] "Como se joga", `README.md`, `og.png`, ícone, título e descrição
 - [ ] procurar o nome do jogo copiado na pasta nova não acha nada
 - [ ] capa pequena e grande, bloco em `jogos.js`

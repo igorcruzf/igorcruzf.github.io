@@ -659,9 +659,10 @@ h2:focus { outline: none; }
 
 /* ---------- aba ---------- */
 .aba {
-  /* o jogo pode mudar a altura da aba (--mesa-aba-topo e --mesa-aba-base) quando ela tapa algo importante */
+  /* o jogo pode mudar a aba de lugar, contando do alto (--mesa-aba-topo) ou de baixo (--mesa-aba-base), quando ela
+     tapa algo importante */
   position: fixed; right: 0; top: var(--mesa-aba-topo, auto); bottom: var(--mesa-aba-base, calc(168px + env(safe-area-inset-bottom))); z-index: 2147482999;
-  writing-mode: vertical-rl; min-height: 84px; width: 32px; padding: 0 5px 0 0; display: grid; place-items: center;
+  writing-mode: vertical-rl; min-height: 84px; height: max-content; width: 32px; padding: 0 5px 0 0; display: grid; place-items: center;
   border: 2px solid #9A6A40; border-right: 0; border-radius: 12px 0 0 12px; background: #3A2416; color: #FFF6E4;
   font: 700 14px/1 'Figtree', system-ui, sans-serif; letter-spacing: .04em; box-shadow: -4px 6px 16px -6px rgba(0, 0, 0, .6);
 }
@@ -771,7 +772,8 @@ button.pessoa:active { background: #EFE3CC; }
    * Liga a Mesa na sala aberta. `fonte` é uma Salas.Room, ou um objeto { subscribe, ver, ir, cancela,
    * passa, kickStatus, voteKick } para quem tem a própria sincronização (o Academia). `lembrete: false`:
    * a página mostra do jeito dela para onde a mesa foi (a Igoteca). No painel, `nota(quem)` é o que o
-   * jogo escreve ao lado do nome (o time, por exemplo), e `opcoes()` são botões dele: [{ texto, faz }].
+   * jogo escreve ao lado do nome (o time, por exemplo), e `opcoes()` são botões dele, que só aparecem para
+   * quem organiza: [{ texto, faz }].
    */
   function conecta(id, fonte, { convite: url, lembrete: lembra = true, nota = () => '', opcoes = () => [] } = {}) {
     desconecta(true);
@@ -1036,9 +1038,9 @@ button.pessoa:active { background: #EFE3CC; }
     const foi = g && acha(g.game);
     if (g && !foi) carregaJogos().then(() => { if (tela && tela.nome === 'painel') painel(); }, () => {});
     const eraEu = organizo();
-    const opcoes = sala.opcoes();
+    const opcoes = opcoesDoJogo();
     const mexe = todos(c).length > 1 && (sala.votos || eraEu);
-    const retrato = () => { const x = sala.ver(); return JSON.stringify([todos(x).map((p) => [p.name, notaDe(x, p), sumiu(x, p)]), organizo(), x.goto && x.goto.id, sala.opcoes().map((o) => o.texto)]); };
+    const retrato = () => { const x = sala.ver(); return JSON.stringify([todos(x).map((p) => [p.name, notaDe(x, p), sumiu(x, p)]), organizo(), x.goto && x.goto.id, opcoesDoJogo().map((o) => o.texto)]); };
     const antes = retrato();
     abreFolha(`
       ${cabeca('Mesa')}
@@ -1136,6 +1138,8 @@ button.pessoa:active { background: #EFE3CC; }
 
   const naIgoteca = () => !!sala && sala.id === IGOTECA.id;
   const organizo = () => { const v = sala.ver(); return !!v.eu && !!v.host && v.host.id === v.eu.id; };
+  /** Os botões que o jogo põe na aba "Mesa" (encerrar a partida, por exemplo): só para quem organiza. */
+  const opcoesDoJogo = () => (organizo() ? sala.opcoes() : []);
   const quantos = () => (sala ? sala.ver().gente.length : 0);
   /** 0: serve para n pessoas · positivo: quantas faltam · -1: gente demais. */
   const cabe = (j, n) => (!n ? 0 : n < j.jogadores[0] ? j.jogadores[0] - n : j.jogadores[1] != null && n > j.jogadores[1] ? -1 : 0);
@@ -1533,7 +1537,7 @@ button.pessoa:active { background: #EFE3CC; }
       }
     },
     opcao(b) {
-      const o = sala.opcoes().find((x) => x.texto === b.dataset.id);
+      const o = opcoesDoJogo().find((x) => x.texto === b.dataset.id);
       folha.close();
       if (o) o.faz();
     },

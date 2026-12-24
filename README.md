@@ -5,8 +5,8 @@ Ludoteca virtual com os jogos de mesa que fui digitalizando. Site estático no G
 
 Para incluir um jogo novo, acrescente uma entrada em `jogos.js` (nome, link, quantas pessoas,
 quantos minutos dura, se é 1 celular só ou cada um no seu, cooperativo ou competitivo) e uma capa
-em `mesa.js` (`.capa-<id>`). O passo a passo inteiro, do primeiro arquivo ao teste, está em
-[NOVO-JOGO.md](NOVO-JOGO.md).
+em `mesa.js` (`.capa-<id>`). O passo a passo inteiro, do primeiro arquivo ao teste, e o que vale para todos os
+jogos estão em [NOVO-JOGO.md](NOVO-JOGO.md).
 
 ## A Mesa (`mesa.js`)
 
@@ -19,28 +19,44 @@ biblioteca de salas) sem regras de jogo. A turma se junta ali, "Jogar" leva todo
 mundo para a Igoteca", na aba "Mesa" de cada jogo, traz de volta para a mesma mesa. Cada jogo continua
 com a sua própria sala; o aparelho lembra de que mesa ela veio (`igoteca:casas` no `localStorage`).
 
-Para um jogo novo participar:
+O jogo que usa o `base.js` já sai ligado à Mesa, e só diz o que é dele (`end`, `note`, `trocaBtn`). Por baixo, é isto:
 
-1. `<script src="/mesa.js"></script>` no `<head>`, antes do jogo.
-2. `Mesa.conecta(id, room, { convite: url })` ao abrir a sala e `Mesa.desconecta()` ao fechar
-   (`room` é uma `Salas.Room`). Daí em diante a aba "Mesa" aparece sozinha na borda da tela, em
-   qualquer momento da partida: ver quem está, convidar, trocar de jogo, voltar para a Igoteca, passar a
-   organização e votar para tirar quem foi embora. O jogo não precisa de uma lista de pessoas só para isso.
-3. Ao carregar, `Mesa.recebe(id, { cria, entra, erro })` põe na sala nova a turma que veio de outro
-   jogo, e devolve `null` se ninguém veio. Se quem trocou de jogo sumir, outra pessoa abre a sala.
-4. Opcional: `Mesa.convite()` e `Mesa.botao(classe)` para ter os mesmos botões dentro do jogo. Em
-   `Mesa.conecta`, `nota: (id) => 'time vermelho'` escreve ao lado do nome da pessoa, e
-   `opcoes: () => [{ texto: 'Encerrar a partida', faz }]` põe botões do jogo no fim da aba.
-5. Se a aba tapar algo importante, o CSS do jogo muda a altura dela com `--mesa-aba-topo` e
-   `--mesa-aba-base` no `:root`.
+- `Mesa.conecta(id, room, { convite, nota, opcoes })` ao abrir a sala, e `Mesa.desconecta()` ao fechar. Daí em
+  diante a aba "Mesa" aparece sozinha na borda da tela, em qualquer momento da partida: ver quem está, convidar,
+  trocar de jogo, voltar para a Igoteca, passar a organização, encerrar a partida e votar para tirar quem foi embora.
+- `Mesa.recebe(id, { cria, entra, erro })`, ao carregar, põe na sala nova a turma que veio de outro jogo. Se quem
+  trocou de jogo sumir, outra pessoa abre a sala.
+- `Mesa.convite()` e `Mesa.botao(classe)` são os mesmos botões dentro do jogo.
+- `--mesa-aba-topo` e `--mesa-aba-base`, no CSS do jogo, mudam a altura da aba.
 
-O que é de todos os jogos fica em `mesa.js`; o jogo só diz como abrir a própria sala. Quem chega pelo
-convite de um jogo recebe também a mesa de onde ele veio (`?mesa=`), para saber voltar.
+Quem chega pelo convite de um jogo recebe também a mesa de onde ele veio (`?mesa=`), para saber voltar. Um jogo de um
+celular só carrega o arquivo e mais nada: ele mostra o caminho de volta para a turma.
 
-Os jogos funcionam sem esse arquivo, então use sempre `if (window.Mesa)`. O teste com cinco celulares
-passando por todos os jogos é `lib/e2e/mesa.e2e.mjs`, o da mesa na Igoteca é `lib/e2e/turma.e2e.mjs`,
-o da aba em todos os jogos é `lib/e2e/aba.e2e.mjs` e o dos casos difíceis da volta é `lib/e2e/volta.e2e.mjs`,
-no repositório da biblioteca de salas.
+## A parte igual dos jogos (`base.js`)
+
+Outro arquivo que todos os jogos com sala carregam, de `/base.js`, depois do `/mesa.js`. É o que cada um tinha copiado
+para si: abrir, entrar e voltar para a sala, a tela inicial, o redesenho, os toques duplos, as perguntas dentro da
+página, a tela que não apaga e a arrumação da partida, que cabe na tela sem rolar em pé, deitada e no computador. O jogo
+chama `Base.game({ … })` com as regras e as telas dele; as opções estão explicadas no próprio arquivo. O Academia do Dia a
+Dia é anterior e tem a versão dele.
+
+Os dois arquivos valem para jogos que já estão no ar, e o navegador guarda a cópia antiga por uns 10 minutos:
+acrescente, sem mudar o nome nem o sentido do que existe.
+
+## Testes
+
+Ficam no repositório da biblioteca de salas, em `lib/e2e/`, e usam celulares simulados. Os de um jogo só têm o nome dele.
+Estes passam por todos, na ordem de `jogos.js`:
+
+| Teste | O que confere |
+|---|---|
+| `mesa` | cinco pessoas trocando de jogo, por todos os jogos |
+| `aba` | a aba "Mesa" e "Encerrar a partida" em cada jogo |
+| `lider` | passar a organização, em cada jogo |
+| `turma` | a mesa na página da Igoteca |
+| `volta` | os casos difíceis da volta para a mesa |
+| `base` | o que todo jogo recebe do `base.js` |
+| `telas` | toda tela de todo jogo cabe, em quatro tamanhos |
 
 Os jogos online usam a [biblioteca de salas](https://github.com/igorcruzf/academia_boardgame_backend)
 para que ninguém perca a sala ao fechar a aba.

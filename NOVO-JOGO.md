@@ -283,8 +283,9 @@ mostra a peça, e o celular de cada pessoa guarda só o que é dela. É a opçã
   organiza.
 - Os celulares sabem se ela está ligada: `st.hasScreen`. Se não estiver, diga como ligar (`qr(tableUrl(st.code))`) e deixe a
   pessoa seguir sem ela, com a peça no próprio celular. Ninguém trava porque a TV apagou.
-- Ninguém é dono do que se toca ali. `actFor(id, ação, dados)` faz a ação em nome da pessoa da vez, e só serve para o que é
-  à vista de todos, como apontar um lugar. Resposta e segredo ficam no celular.
+- Ninguém é dono do que se toca ali, e muita mão encosta nela: um toque só escolhe, e um botão confirma. `actFor(id, ação,
+  dados)` faz a ação em nome de alguém da mesa, e só serve para o que é à vista de todos, como apontar um lugar. Se fizer
+  diferença quem foi, pergunte ali mesmo. Resposta e segredo ficam no celular.
 - Ela é vista de longe e de todos os lados. Deitada, o texto vai virado para as duas pontas; numa TV, em pé. Talvez ninguém
   alcance a tela: tudo o que a partida precisa também se faz pelo celular.
 - Precisa do `salas.js` 1.3 ou mais novo, na pasta `vendor/` do jogo. Na estante, `celulares: ['tela', 'cada']`.

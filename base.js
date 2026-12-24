@@ -330,8 +330,8 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
     }
 
     /**
-     * Na tela do meio da mesa quem toca é quem está na vez: a ação vai em nome dessa pessoa, e as regras conferem
-     * como se fosse o celular dela. Nunca use para o que é segredo de alguém, como responder ou mostrar uma carta.
+     * O toque na tela do meio da mesa vai em nome de alguém da mesa (quem está na vez, ou quem disser que foi), e as
+     * regras conferem como se fosse o celular dessa pessoa. Nunca use para o que é segredo de alguém, como responder ou mostrar uma carta.
      */
     function actFor(id, type, data) {
       if (!S.room || !S.table) return false;
@@ -502,7 +502,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
      *
      *   tableButton()  o botão da tela inicial. Depois dele, homeForm() mostra as opções da tela da mesa
      *   tableUrl(code) e qr(texto)  para o jogo mostrar no celular como abrir a tela
-     *   actFor(id, …)  o toque na tela da mesa, em nome da pessoa da vez
+     *   actFor(id, …)  o toque na tela da mesa, em nome de alguém
      *   st.wentTo      a mesa foi para outro jogo ({ game, code }), ou null
      *
      * Botões prontos: data-action="tableFull" (tela cheia) e data-action="tableOff" (desligar).

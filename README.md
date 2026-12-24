@@ -19,18 +19,20 @@ biblioteca de salas) sem regras de jogo. A turma se junta ali, "Jogar" leva todo
 mundo para a Igoteca", na aba "Mesa" de cada jogo, traz de volta para a mesma mesa. Cada jogo continua
 com a sua própria sala; o aparelho lembra de que mesa ela veio (`igoteca:casas` no `localStorage`).
 
-O jogo que usa o `base.js` já sai ligado à Mesa, e só diz o que é dele (`end`, `note`, `trocaBtn`). Por baixo, é isto:
+O jogo que usa o `base.js` já sai ligado à Mesa, e só diz o que é dele (`rules`, `end`, `note`, `trocaBtn`). Por baixo, é isto:
 
-- `Mesa.conecta(id, room, { convite, nota, opcoes })` ao abrir a sala, e `Mesa.desconecta()` ao fechar. Daí em
-  diante a aba "Mesa" aparece sozinha na borda da tela, em qualquer momento da partida: ver quem está, convidar,
-  trocar de jogo, voltar para a Igoteca, passar a organização, encerrar a partida e votar para tirar quem foi embora.
+- `Mesa.conecta(id, room, { convite, nota, opcoes, regras })` ao abrir a sala, e `Mesa.desconecta()` ao fechar. Daí em
+  diante a aba "Mesa" aparece sozinha na borda da tela, em qualquer momento da partida: como se joga, ver quem está,
+  convidar, trocar de jogo, voltar para a Igoteca, passar a organização, encerrar a partida e votar para tirar quem foi embora.
 - `Mesa.recebe(id, { cria, entra, erro })`, ao carregar, põe na sala nova a turma que veio de outro jogo. Se quem
   trocou de jogo sumir, outra pessoa abre a sala.
 - `Mesa.convite()` e `Mesa.botao(classe)` são os mesmos botões dentro do jogo.
+- Sem `regras`, como no Academia, o "Como se joga" da aba usa os `passos` do jogo em `jogos.js`.
 - `--mesa-aba-topo` e `--mesa-aba-base`, no CSS do jogo, mudam a altura da aba.
 
 Quem chega pelo convite de um jogo recebe também a mesa de onde ele veio (`?mesa=`), para saber voltar. Um jogo de um
-celular só carrega o arquivo e mais nada: ele mostra o caminho de volta para a turma.
+celular só carrega o arquivo, que mostra o caminho de volta para a turma, e diz as regras com `Mesa.regras(html)`: a aba
+da borda abre o "Como se joga" durante a partida.
 
 ## A parte igual dos jogos (`base.js`)
 

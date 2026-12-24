@@ -5,7 +5,7 @@
  *   telas     início, "é você?", procurando a sala, a barra de cima e o redesenho
  *   toques    toque duplo e toque que chega quando a fase acabou de mudar não valem
  *   partida   ocupa a tela em pé, deitada e no computador, sem rolar a página
- *   aba Mesa  "Encerrar a partida", para quem organiza
+ *   aba Mesa  "Como se joga", para todo mundo, e "Encerrar a partida", para quem organiza
  *   tela      a tela do meio da mesa, para o jogo que tem uma (a opção `table`)
  *
  * O jogo carrega este arquivo no <head>, depois do /mesa.js, e diz só o que é dele:
@@ -34,7 +34,7 @@
   const RESUME_MS = 12 * 60 * 60 * 1000;
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   // Estes não esperam a fase assentar: não mexem na partida, ou são sempre seguros.
-  const ANYTIME = ['mode', 'share', 'leave', 'cancelSearch', 'reload', 'resume', 'claim', 'claimCancel', 'tableOn', 'tableNew', 'tableOff', 'tableFull', 'tableHere'];
+  const ANYTIME = ['mode', 'share', 'leave', 'cancelSearch', 'reload', 'resume', 'claim', 'claimCancel', 'tableOn', 'tableNew', 'tableOff', 'tableFull', 'tableHere', 'rules'];
 
   // ---------------------------------------------------------------- arrumação da partida
 
@@ -66,6 +66,8 @@
   const LAYOUT = `
 :where(html) { --mesa-aba-topo: calc(66px + env(safe-area-inset-top)); --mesa-aba-base: auto; }
 :where(.dock) { position: sticky; bottom: 0; z-index: 3; display: grid; gap: 8px; align-content: start; }
+:where(.top-actions) { display: flex; }
+:where(.conn) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(.home-form, .resume, .claim) { display: grid; gap: 12px; }
 :where(.home-form, .resume, .claim) > .btn { width: 100%; }
 
@@ -256,6 +258,10 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
    *             está na tela fica em S.onScreen, e o que já se sabe em S.state. A etapa seguinte é um render()
    *   own       () => o que este celular guarda da sala aberta, em S. Volta ao começo quando ela fecha
    *   options   () => as opções de uma sala nova (o setup recebe)
+   *   rules     () => HTML do "Como se joga", que a aba "Mesa" abre no meio da partida. O mesmo da tela inicial, sem o
+   *             passo de entrar na sala. As marcas que já têm estilo lá estão em "regras", no mesa.js
+   *   guide     () => o guia completo, em partes: [{ name, html }]. Vai no lugar de `rules`, e a barra de cima ganha o
+   *             botão "Ajuda". É igual em todos os celulares: fala do jogo, nunca da partida
    *   end       { ask, action } a pergunta e a ação de "Encerrar a partida" ('finish')
    *   leave     (st) => o que acontece com quem sai agora, se o jogo tem algo a avisar na pergunta do "Sair"
    *   note      (id) => o que a aba "Mesa" escreve ao lado do nome. Nunca um segredo
@@ -359,6 +365,9 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       if (!(await ask(c.end.ask, 'Encerrar', { anyPhase: true }))) return;
       if (isLive(S.state)) act(c.end.action || 'finish'); // senão, já acabou nas regras e o fim está chegando na tela
     }
+    /** O que a aba "Mesa" ensina. Null: o jogo tem uma ajuda própria (o Enigma da mata), e ela não repete. */
+    const teach = c.guide ? () => c.guide().map(({ name, html }) => ({ nome: name, html })) : c.rules ? () => c.rules() : null;
+
     const tableOptions = () => (c.end && isLive(S.onScreen) ? [{ texto: 'Encerrar a partida', faz: endMatch }] : []);
 
     function openRoom(code, joining) {
@@ -368,7 +377,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       S.joining = joining || null;
       if (S.table) room.asScreen();
       room.subscribe(onRoomChange);
-      if (window.Mesa && !S.table) Mesa.conecta(GAME.id, room, { convite: inviteUrl(room.code), nota: (id) => (S.onScreen && c.note ? c.note(id) || '' : ''), opcoes: tableOptions });
+      if (window.Mesa && !S.table) Mesa.conecta(GAME.id, room, { convite: inviteUrl(room.code), nota: (id) => (S.onScreen && c.note ? c.note(id) || '' : ''), opcoes: tableOptions, regras: teach });
       room.start().catch((e) => {
         if (S.room === room) goHome('', e.message);
       });
@@ -561,7 +570,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
         <header class="topbar">
           <button class="roomchip" data-action="share" aria-label="Sala ${h(st.code)}. Tocar para convidar">Sala <b>${h(st.code)}</b></button>
           ${S.room.status !== 'online' ? '<span class="conn">Reconectando…</span>' : ''}
-          <span class="top-actions"><button class="leave" data-action="leave">Sair</button></span>
+          <span class="top-actions">${c.guide && window.Mesa && Mesa.comoSeJoga ? '<button class="leave" data-action="rules">Ajuda</button>' : ''}<button class="leave" data-action="leave">Sair</button></span>
         </header>
         ${notices ? `<div class="avisos">${notices}</div>` : ''}
         ${c.screen(st)}`;
@@ -730,6 +739,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
         goHome();
       },
       cancelSearch() { goHome(S.room ? S.room.code : ''); },
+      rules() { Mesa.comoSeJoga(); },
       reload() { location.reload(); },
       resume(el) { openRoom(el.dataset.code); },
       claim() {

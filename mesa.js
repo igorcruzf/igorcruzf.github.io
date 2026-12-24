@@ -14,6 +14,7 @@
  *   Mesa.desconecta()                                   ao fechar
  *   Mesa.recebe('cifra', { cria, entra, erro })         ao carregar: põe a turma que veio junto na sala
  *   Mesa.convite() e Mesa.botao(classe)                 opcionais, para os botões do próprio jogo
+ *   Mesa.regras(html)                                   num celular só, sem sala: a aba vira "Regras"
  *
  * A Igoteca também é um destino: a turma se junta numa mesa lá (turma.js), vai de jogo em jogo e volta
  * para a mesma mesa.
@@ -569,6 +570,59 @@ dialog { font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-seri
 .botao svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pilha { display: grid; gap: 10px; margin-top: 16px; }
 
+/* regras, no meio da partida. O jogo pode dar a cara dele à folha, no html: --regras-fundo, -letra, -leve, -linha, -carta,
+   -titulo (cor), -fonte e -selo (o fundo dos desenhos) */
+.livro {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-bottom: 14px; padding: 8px 16px 8px 14px;
+  border: 1.5px solid #9A6A40; border-radius: 16px; background: #FBF7EE; text-align: left; line-height: 1.2;
+}
+.livro:active { background: #EFE3CC; }
+.livro svg { flex: none; width: 30px; height: 30px; fill: none; stroke: #C8442B; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.livro span { flex: 1; }
+.livro b { display: block; font-size: 17px; }
+.livro small { font-size: 14px; color: #5E564A; }
+.livro i { font-style: normal; font-size: 24px; line-height: 1; color: #9A6A40; }
+.folha.lendo { background: var(--regras-fundo, #F3ECDD linear-gradient(transparent 31px, rgba(29, 26, 22, .045) 32px) 0 0 / 100% 32px); color: var(--regras-letra, #1D1A16); }
+.lendo .cabeca h2 { font-family: var(--regras-fonte, 'Fraunces', Georgia, serif); }
+.lendo :focus-visible { outline-color: var(--regras-titulo, #2433B8); }
+.lendo .redondo { background: var(--regras-carta, rgba(29, 26, 22, .08)); }
+.folha.guia { height: min(92dvh, 860px); }
+.fichas { position: sticky; top: 0; z-index: 2; margin: 0 -20px 6px; padding: 8px 20px; background: var(--regras-barra, #F3ECDD); }
+.fichas div { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--regras-carta, rgba(29, 26, 22, .08)); }
+.fichas button { flex: 1; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: none; font-weight: 700; font-size: 16px; }
+.fichas button[aria-selected="true"] { background: var(--regras-letra, #1D1A16); color: var(--regras-barra, #FBF7EE); }
+.regras { font-size: 17px; line-height: 1.45; overflow-wrap: break-word; }
+.regras h3 { margin: 22px 0 8px; font-family: var(--regras-fonte, 'Fraunces', Georgia, serif); font-weight: 800; font-size: 21px; line-height: 1.15; color: var(--regras-titulo, #C8442B); }
+.regras > :first-child { margin-top: 4px; }
+.regras p { margin: 0 0 10px; }
+.regras > ol, .regras > ul { display: grid; gap: 10px; margin: 0 0 14px; }
+.regras > ol > li, .regras > ul > li { position: relative; padding-left: 38px; }
+.regras > ol { counter-reset: passo; }
+.regras > ol > li { counter-increment: passo; }
+.regras > ol > li::before {
+  content: counter(passo); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--regras-titulo, #C8442B); color: var(--regras-barra, #FBF7EE); font-weight: 800; font-size: 14px; line-height: 26px; text-align: center;
+}
+.regras > ul > li { padding-left: 22px; }
+.regras > ul > li::before { content: ''; position: absolute; left: 4px; top: .52em; width: 8px; height: 8px; border-radius: 50%; background: var(--regras-titulo, #C8442B); }
+.regras > ul.pecas { gap: 8px; }
+.regras > ul.pecas > li { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border: 1.5px solid var(--regras-linha, #DCD1BA); border-radius: 14px; background: var(--regras-carta, #FBF7EE); }
+.regras > ul.pecas > li::before { content: none; }
+.pecas i { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: var(--peca-fundo, var(--regras-selo, #EFE3CC)); color: var(--peca-letra, inherit); font-style: normal; font-size: 26px; line-height: 1; }
+.pecas i svg { display: block; width: 32px; height: 32px; }
+.pecas span { flex: 1; min-width: 0; }
+.pecas span > b:first-child { display: block; font-size: 18px; line-height: 1.2; }
+.pecas small, .regras .leve { font-size: 15px; color: var(--regras-leve, #5E564A); }
+.pecas small { display: block; }
+.regras table { width: 100%; margin: 0 0 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.regras th, .regras td { padding: 8px 6px; border-bottom: 1.5px solid var(--regras-linha, #DCD1BA); text-align: center; vertical-align: middle; }
+.regras th { font-size: 14px; font-weight: 700; color: var(--regras-leve, #5E564A); }
+.regras :is(th, td):first-child { text-align: left; }
+.regras dl { margin: 0 0 12px; }
+.regras dt { margin-top: 16px; font-weight: 800; }
+.regras dl > :first-child { margin-top: 4px; }
+.regras dd { margin: 2px 0 0; }
+
 /* convite */
 .convite { text-align: center; }
 .convite .qr { display: block; width: min(74vw, 300px); margin: 0 auto; border-radius: 18px; box-shadow: 0 1px 0 rgba(29, 26, 22, .1), 0 18px 30px -20px rgba(29, 26, 22, .6); }
@@ -711,10 +765,11 @@ button.pessoa:active { background: #EFE3CC; }
     const host = document.createElement('div');
     host.id = 'igoteca-mesa';
     raiz = host.attachShadow({ mode: 'open' });
-    raiz.innerHTML = `<style>${CAPAS_CSS}${CSS}</style><dialog class="folha" aria-labelledby="titulo"></dialog><dialog class="cena" aria-labelledby="cena-titulo"></dialog><div class="lembrete" role="status" hidden></div><button class="aba" data-faz="painel" aria-label="Mesa: quem está, convidar, trocar de jogo ou voltar" hidden>Mesa</button>`;
+    raiz.innerHTML = `<style>${CAPAS_CSS}${CSS}</style><dialog class="folha" aria-labelledby="titulo"></dialog><dialog class="cena" aria-labelledby="cena-titulo"></dialog><div class="lembrete" role="status" hidden></div><button class="aba" data-faz="painel" aria-label="Mesa: como se joga, quem está, convidar, trocar de jogo ou voltar" hidden>Mesa</button>`;
     [folha, cena] = raiz.querySelectorAll('dialog');
     lembrete = raiz.querySelector('.lembrete');
     aba = raiz.querySelector('.aba');
+    raiz.addEventListener('keydown', setas);
     folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
     folha.addEventListener('close', () => { if (!folha.open) tela = null; });
     cena.addEventListener('cancel', (e) => e.preventDefault()); // Esc não decide pela pessoa
@@ -781,9 +836,10 @@ button.pessoa:active { background: #EFE3CC; }
    * passa, kickStatus, voteKick } para quem tem a própria sincronização (o Academia). `lembrete: false`:
    * a página mostra do jeito dela para onde a mesa foi (a Igoteca). No painel, `nota(quem)` é o que o
    * jogo escreve ao lado do nome (o time, por exemplo), e `opcoes()` são botões dele, que só aparecem para
-   * quem organiza: [{ texto, faz }].
+   * quem organiza: [{ texto, faz }]. `regras()` é o "Como se joga" que abre no meio da partida (veja "regras",
+   * embaixo). Sem isso, valem os passos da estante; com `null`, o jogo já tem uma ajuda própria, e a Mesa não repete.
    */
-  function conecta(id, fonte, { convite: url, lembrete: lembra = true, nota = () => '', opcoes = () => [] } = {}) {
+  function conecta(id, fonte, { convite: url, lembrete: lembra = true, nota = () => '', opcoes = () => [], regras: ensina } = {}) {
     desconecta(true);
     const ver = fonte.ver || (() => {
       const c = fonte.current;
@@ -804,7 +860,7 @@ button.pessoa:active { background: #EFE3CC; }
     const cancela = fonte.cancela || (() => fonte.cancelGoTo());
     const passa = fonte.passa || ((quem) => fonte.passHost(quem));
     const votos = fonte.kickStatus ? { de: (quem) => fonte.kickStatus(quem), da: (quem, sim) => fonte.voteKick(quem, sim) } : null;
-    sala = { id, url, ver, ir, cancela, passa, votos, nota, opcoes, lembra };
+    sala = { id, url, ver, ir, cancela, passa, votos, nota, opcoes, lembra, ensina };
     sala.solta = fonte.subscribe(novidade);
     if (viagem && viagem.para === id) viagem.conectou = true;
     // Quem trocou de jogo ainda pode estar abrindo a sala: o jogo não desiste antes da Mesa.
@@ -1027,19 +1083,27 @@ button.pessoa:active { background: #EFE3CC; }
   }
 
   function mostraAba() {
-    const sim = sala ? !naIgoteca() && !!sala.ver().eu : !!volta();
+    const mesa = sala ? !naIgoteca() && !!sala.ver().eu : !!volta();
+    const sim = mesa || (!sala && !!soltas);
     if (!sim && !raiz) return;
     monta();
     aba.hidden = !sim;
+    const nome = mesa || !sim ? 'Mesa' : 'Regras';
+    if (aba.textContent === nome) return;
+    aba.textContent = nome;
+    aba.setAttribute('aria-label', mesa ? 'Mesa: como se joga, quem está, convidar, trocar de jogo ou voltar' : 'Regras: como se joga');
   }
 
   function painel() {
     const v = volta();
     if (v) {
-      abreFolha(`${cabeca('Mesa')}<p>A turma está te esperando na mesa. Quando acabar aqui, é só voltar.</p><div class="pilha"><a class="botao vermelho" href="${esc(v.url)}">Voltar para a mesa</a></div>`, 'painel');
+      abreFolha(`${cabeca('Mesa')}${soltas ? LIVRO : ''}<p>A turma está te esperando na mesa. Quando acabar aqui, é só voltar.</p><div class="pilha"><a class="botao vermelho" href="${esc(v.url)}">Voltar para a mesa</a></div>`, 'painel');
       return;
     }
-    if (!sala) return;
+    if (!sala) {
+      if (soltas) abreRegras(); // sem mesa, a aba só tem isso
+      return;
+    }
     const c = sala.ver();
     if (!c.eu) return;
     const g = c.goto && c.goto.code ? c.goto : null;
@@ -1052,6 +1116,7 @@ button.pessoa:active { background: #EFE3CC; }
     const antes = retrato();
     abreFolha(`
       ${cabeca('Mesa')}
+      ${sala.ensina === null || naIgoteca() ? '' : LIVRO}
       ${foi ? `<div class="foi"><p>A mesa foi para <b>${esc(foi.nome)}</b>.</p><button class="botao vermelho" data-faz="irTambem">Ir também</button></div>` : ''}
       <p class="leve">Sala <b>${esc(c.code)}</b>${todos(c).length === 1 ? ', só você por enquanto' : ''}.${mexe ? ` Toque num nome para ${[eraEu ? 'passar a organização' : '', sala.votos ? 'tirar quem foi embora' : ''].filter(Boolean).join(' ou ')}.` : ''}</p>
       ${listaDeGente(c)}
@@ -1065,6 +1130,67 @@ button.pessoa:active { background: #EFE3CC; }
       </div>
       ${eraEu ? '' : `<p class="leve meio rodape">Quem leva a mesa é <b>${esc(c.host ? c.host.name : 'quem organiza')}</b>. Na Igoteca você vai sozinho, e pode voltar.</p>`}`,
     'painel', () => { if (retrato() !== antes) painel(); });
+  }
+
+  // ---------------------------------------------------------------- regras
+  // O "Como se joga", para ninguém precisar sair da partida para lembrar uma regra. A folha abre por cima do jogo, que
+  // continua do jeito que estava, e o que está aberto é só deste celular.
+
+  const LIVRO = `<button class="livro" data-faz="regras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5V18C7 18 10 18.5 12 20C14 18.5 17 18 20.5 18V4.5C17 4.5 14 5 12 6.5ZM12 6.5V20"/></svg><span><b>Como se joga</b><small>Abre aqui, sem sair do jogo</small></span><i aria-hidden="true">›</i></button>`;
+
+  let soltas = null; // as regras de um jogo de celular só, que não tem sala
+  let aberta = 0; // no guia em partes, a que está aberta
+
+  /**
+   * O que o jogo ensina: um HTML só ("Como se joga"), ou o guia em partes, [{ nome, html }], que viram abas. É igual para todo
+   * mundo, e nunca fala da partida. Já têm estilo aqui: h3, p, b, ol (passos), ul, table, dl (pergunta e resposta) e
+   * <ul class="pecas"> (um desenho em <i> e o texto em <span>).
+   */
+  function ensino() {
+    const e = sala ? sala.ensina : soltas;
+    if (e !== undefined) return typeof e === 'function' ? e() : e;
+    const j = window.IGOTECA_JOGOS && acha(sala.id);
+    return j ? `<ol>${j.passos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>` : '';
+  }
+
+  /** `daMesa`: veio do painel, e o "‹" volta para ele. */
+  function abreRegras(daMesa, qual = 0) {
+    if (sala && sala.ensina === undefined && !window.IGOTECA_JOGOS) {
+      abreFolha(`${cabeca('Como se joga', 'painel')}<p class="leve">Abrindo as regras…</p>`, 'abrindo regras');
+      const aindaAqui = () => tela && tela.nome === 'abrindo regras' && sala;
+      carregaJogos().then(() => { if (aindaAqui()) abreRegras(daMesa, qual); }, () => {
+        if (aindaAqui()) abreFolha(`${cabeca('Como se joga', 'painel')}<p>Não deu para abrir as regras. Confira a internet.</p><div class="pilha"><button class="botao" data-faz="regras">Tentar de novo</button></div>`, 'erro');
+      });
+      return;
+    }
+    const tudo = ensino();
+    if (!tudo) return;
+    const partes = Array.isArray(tudo) ? tudo : null;
+    aberta = qual;
+    abreFolha(`
+      ${cabeca('Como se joga', daMesa ? 'painel' : '')}
+      ${partes ? `<div class="fichas"><div role="tablist" aria-label="Partes do guia">${partes.map((p, i) => `<button role="tab" aria-selected="${i === qual}" ${i === qual ? '' : 'tabindex="-1"'} data-faz="trecho" data-id="${i}">${esc(p.nome)}</button>`).join('')}</div></div>` : ''}
+      <div class="regras" ${partes ? 'role="tabpanel"' : ''}>${partes ? partes[qual].html : tudo}</div>`,
+    `regras ${qual}`, null, `lendo${partes ? ' guia' : ''}`);
+    tela.daMesa = daMesa;
+    folha.scrollTop = 0; // cada parte começa do alto
+  }
+
+  /** Troca a parte do guia. O teclado continua nas abas. */
+  function abreParte(i) {
+    abreRegras(tela && tela.daMesa, i);
+    folha.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true });
+  }
+  function setas(e) {
+    const passo = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const abas = passo && e.target.closest('[role="tab"]') ? folha.querySelectorAll('[role="tab"]').length : 0;
+    if (abas) abreParte((aberta + passo + abas) % abas);
+  }
+
+  /** Um jogo de celular só diz as regras dele durante a partida, e tira (null) na tela inicial, que já tem. */
+  function regras(html) {
+    soltas = html || null;
+    mostraAba();
   }
 
   // ---------------------------------------------------------------- lembrete
@@ -1111,11 +1237,12 @@ button.pessoa:active { background: #EFE3CC; }
 
   let tela = null; // { nome, redesenha?, deNovo? }
 
-  function abreFolha(html, nome, redesenha) {
+  function abreFolha(html, nome, redesenha, classe = '') {
     monta();
     const parado = folha.open && tela && tela.nome === nome; // redesenho: sem animar de novo
     const y = parado ? folha.scrollTop : 0;
     const { faz, id } = (folha.open && raiz.activeElement && raiz.activeElement.dataset) || {};
+    folha.className = `folha ${classe}`;
     folha.innerHTML = `<div class="miolo${parado ? ' parado' : ''}">${html}</div>`;
     folha.scrollTop = y;
     tela = { nome, redesenha };
@@ -1514,6 +1641,8 @@ button.pessoa:active { background: #EFE3CC; }
 
   const acoes = {
     fecha: () => folha.close(),
+    regras: () => abreRegras(true),
+    trecho: (b) => abreParte(Number(b.dataset.id)),
     estante,
     detalhe: (b) => detalhe(b.dataset.id),
     sorteia() {
@@ -1632,7 +1761,7 @@ button.pessoa:active { background: #EFE3CC; }
     relogioAviso = setTimeout(() => { fechaAvisoVolta(); escondeLembrete(); }, 7000);
   });
 
-  window.Mesa = { capa, CAPAS_CSS, conecta, desconecta, convite, estante, sorteio, botao, botaoPassa, passa: pessoa, recebe, chegada, detalhe, vai: acoes.irTambem, jaVi: marcaVisto, CORES, inicial, qrMatriz };
+  window.Mesa = { capa, CAPAS_CSS, conecta, desconecta, convite, regras, comoSeJoga: () => abreRegras(), estante, sorteio, botao, botaoPassa, passa: pessoa, recebe, chegada, detalhe, vai: acoes.irTambem, jaVi: marcaVisto, CORES, inicial, qrMatriz };
 
   try { abreChegada(); } catch (e) { console.error(e); fechaCena(); }
 })();

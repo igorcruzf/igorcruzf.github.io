@@ -83,8 +83,8 @@ Pergunte de uma vez só. O que vem abaixo já está decidido e não precisa ser 
 - Perguntas de confirmação dentro da página (`ask()`), nunca `confirm()`: navegadores dentro de outros
   apps bloqueiam. Só para o que não tem volta.
 - "Como se joga" na tela inicial de todos os jogos, em poucos passos.
-- As regras também se consultam no meio da partida, sem sair dela. Jogo com muito o que lembrar tem um guia completo (veja "O
-  guia do jogo").
+- As regras também se consultam no meio da partida, sem sair dela: o "Como se joga" abre na aba Mesa (a opção `rules` do
+  `base.js`). Jogo com muito o que lembrar tem um guia completo no lugar dele (veja "O guia do jogo").
 - Palavras comuns nos textos: "quem organiza", e não "host"; "sala", e não "lobby".
 - O que foi digitado some quando a rodada vira.
 - Arrastar é bem-vindo quando é o gesto natural (`ponteiro`, `efeito-manada`).
@@ -109,6 +109,7 @@ nomes em inglês e comentários em português.
 | `game.js` | anexo A | Regras e o que cada pessoa pode ver. Roda no navegador e no Node |
 | `app.js` | anexo B, `sem-eco` | As telas deste jogo. O resto vem do `base.js` (seção 5) |
 | `palavras.js`, `cartas.js`… | `oraculo`, ou `kraken` (com temas) | Conteúdo, fácil de editar à mão |
+| `guia.js` | `noite-feliz`, `oraculo` | Só se o jogo tiver muito para consultar: o guia, em partes (seção 5) |
 | `desenho.js` | escreva, se precisar | Desenhos em SVG, quando são muitos |
 | `pieces.js` | `impostor`, `termometro` | Só com `um-celular.html`: o que as duas páginas desenham igual |
 | `style.css` | `sem-eco` | É o que dá a cara do jogo. Os nomes que as telas comuns usam estão na seção 5 |
@@ -294,7 +295,13 @@ mostra a peça, e o celular de cada pessoa guarda só o que é dela. É a opçã
 
 **O guia do jogo.** O livrinho que vem na caixa de um jogo de mesa fica ao lado de cada pessoa a partida inteira. Se o jogo
 tem uma lista para consultar (dicas possíveis, papéis, cartas, tipos de lugar), ele tem um guia no celular, num botão de
-ajuda que está à vista em todas as telas da partida. O modelo é o `helpView` do `enigma-da-mata`:
+ajuda que está à vista em todas as telas da partida.
+
+O jeito comum é a opção `guide` do `base.js`: o jogo devolve as partes, `[{ name, html }]`, e o resto já vem pronto. Elas viram
+abas numa folha que abre por cima da partida, pelo "Ajuda" da barra de cima e pela aba Mesa. O modelo é o `guia.js` do
+`oraculo` e o do `noite-feliz`, e a cara do jogo entra pelas variáveis `--regras-…` do `style.css`. Se o guia muda com a
+partida (riscar as dicas que já não servem), ele é uma tela do próprio jogo, como o `helpView` do `enigma-da-mata`. Aí não há
+`rules` nem `guide`, e a Mesa não repete.
 
 - **Tudo por escrito, com o desenho ao lado.** Só o desenho obriga a adivinhar; só o texto não deixa reconhecer no mapa ou na
   carta.
@@ -306,7 +313,7 @@ ajuda que está à vista em todas as telas da partida. O modelo é o `helpView` 
   comparando o guia de todos os celulares: tem que sair idêntico.
 - Usa os mesmos textos e desenhos do resto do jogo, sem cópia. Trocou um nome ou uma cor, o guia troca junto.
 
-Jogo simples não precisa de guia: ele só repetiria o "Como se joga".
+Jogo simples não precisa de guia: ele só repetiria o "Como se joga", que já abre na aba Mesa.
 
 **Cores.** Liste tudo o que divide a mesma tela (jogadores, times, tipos de lugar, peças) e não deixe tons parecidos em
 grupos diferentes: um jogador azul-claro some em cima do rio. Se a mesma cor tiver que voltar, mude bastante o tom e ponha um
@@ -314,7 +321,8 @@ contorno claro. Confira também como fica para quem tem daltonismo, e deixe form
 
 **Um celular só** (`um-celular.html`): sem sala, a página não usa `Base.game`, mas carrega os mesmos dois arquivos. Põe
 `data-screen` no `<html>` ela mesma (`home`, `game`, `end`), usa o mesmo painel, palco e dock, e tira de `Base` o que já
-existe lá: `h`, `ask`, `toast`, `rest`, `resting`.
+existe lá: `h`, `ask`, `toast`, `rest`, `resting`. A cada redesenho, chama `Mesa.regras(html)` durante a partida e
+`Mesa.regras(null)` na tela inicial: sem sala, a aba da borda vira "Regras" e abre o "Como se joga".
 
 ## 6. A Mesa (`/mesa.js`)
 
@@ -322,6 +330,8 @@ A aba "Mesa" aparece sozinha na borda da tela: quem está, convite com QR code, 
 voltar para a Igoteca, passar a organização e votar para tirar alguém. O `base.js` já liga o jogo a ela, inclusive a
 chegada da turma que veio de outro jogo. O jogo só diz:
 
+- `rules: () => HTML`: o "Como se joga" que ela abre no meio da partida. É o mesmo texto da tela inicial, sem o passo de
+  entrar na sala, e sai igual em todos os celulares;
 - `end: { ask, action }`: a pergunta e a ação de "Encerrar a partida". O botão só aparece para quem organiza, com a
   partida rolando;
 - `note(id)`: o que vai ao lado do nome de cada pessoa ("time vermelho"). Nunca um segredo;
@@ -604,6 +614,7 @@ As telas do mesmo jogo. Com o `style.css` do Sem eco, já cabem nos quatro taman
     live: ['play'],
     view: (cur, online) => MeuJogo.viewFor(cur.state, cur.me, cur.roster, online),
     home: homeView,
+    rules,
     screen: (st) => ({ lobby: lobbyView, play: playView, end: endView })[st.phase](st),
     end: { ask: 'Encerrar a partida agora? A palavra na tela não conta.' },
     needsMe: (st) => st.phase === 'play' && st.me === st.guide,
@@ -612,15 +623,17 @@ As telas do mesmo jogo. Com o `style.css` do Sem eco, já cabem nos quatro taman
 
   const nameOf = (st, id) => h((st.players.find((p) => p.id === id) || { name: 'Alguém' }).name);
 
+  /** As regras: na tela inicial e na aba "Mesa", no meio da partida. */
+  function rules() {
+    return '<ol class="steps"><li>Uma pessoa vê a palavra e faz mímica. O resto da mesa adivinha em voz alta.</li></ol>';
+  }
+
   function homeView() {
     return `
       <header class="hero"><h1 class="logo">Meu jogo</h1><p class="tagline">O jogo em uma frase.</p></header>
       ${resumeBox()}
       ${homeForm()}
-      <details class="howto">
-        <summary>Como se joga</summary>
-        <ol class="steps"><li>Uma pessoa vê a palavra e faz mímica. O resto da mesa adivinha em voz alta.</li></ol>
-      </details>
+      <details class="howto"><summary>Como se joga</summary>${rules()}</details>
       <a class="igoteca-link" href="https://igorcruzf.github.io/">Mais jogos na <b>Igoteca</b></a>`;
   }
 

@@ -35,7 +35,8 @@ O caminho:
    jogo original só aparece em `baseadoEm` (na estante) e no README. Não copie a lista oficial de palavras nem
    frases do manual.
 4. **Se a pessoa mandou conteúdo** (palavras, cartas), use o dela inteiro, e avise do que corrigiu na grafia.
-5. **Pergunte quantos celulares**: um por pessoa (o normal), um só para a mesa, ou os dois jeitos.
+5. **Pergunte quantos celulares**: um por pessoa (o normal), um só para a mesa, os dois jeitos, ou uma tela no meio da
+   mesa com a peça que todo mundo olha, e cada um com o seu (seção 5, "A tela do meio da mesa").
 6. **Escolha a cara do jogo**: uma ideia visual que venha do tema, cores e letras próprias. Os jogos não se
    parecem entre si, de propósito.
 
@@ -127,6 +128,7 @@ Quando precisar de algo que o Sem eco não tem:
 | contagem e cronômetro | `oraculo` |
 | um resultado que aparece aos poucos | `kraken`: as regras resolvem tudo num evento só (`dig`), e cada celular mostra em etapas (`onScreen`, no `app.js`, e `unveil`, no `game.js`), sem adiantar placar, vez nem vencedor |
 | um celular só para a mesa, sem sala | `duvido`: basta carregar `/mesa.js`, que mostra o caminho de volta para a turma |
+| a peça numa tela no meio da mesa | `enigma-da-mata`: a opção `table` do `base.js` |
 | os dois jeitos no mesmo jogo | `impostor`, `ponteiro`, `termometro`: `um-celular.html` é uma página à parte, com um link na tela inicial. No `termometro`, as duas usam o `game.js`, e as regras da sala ficam no `online.js` |
 
 **Conteúdo** é metade do jogo:
@@ -269,6 +271,23 @@ Tamanhos em que tudo precisa caber:
 - Letra enfeitada só no título: o código da sala e as palavras precisam ser fáceis de ler. Nada abaixo de 11 px.
 - Time e tipo de carta têm ícone ou nome, além da cor.
 - Botão com uns 44 px de altura, foco visível, `aria-label` em botão de ícone e `prefers-reduced-motion`.
+
+**A tela do meio da mesa.** Quando a peça é uma coisa só, que todo mundo olha junto (um tabuleiro, um mapa), ela perde a
+graça repetida em cinco celulares: cada um fica de cabeça baixa. Um tablet, uma TV ou um celular a mais fica no meio e
+mostra a peça, e o celular de cada pessoa guarda só o que é dela. É a opção `table` do `base.js`:
+
+- `table: (st) => HTML` desenha essa tela inteira. Ela recebe a mesma `view`, com `cur.me` vazio: devolva só o que a mesa
+  inteira pode ver, e teste isso.
+- A tela **não é uma pessoa**: não entra na lista, não organiza, não tem segredo e pode ser trocada no meio da partida. Ela
+  abre com `?tela=1` ou pelo `tableButton()` da tela inicial, e também pode criar a sala. Aí, quem entrar primeiro
+  organiza.
+- Os celulares sabem se ela está ligada: `st.hasScreen`. Se não estiver, diga como ligar (`qr(tableUrl(st.code))`) e deixe a
+  pessoa seguir sem ela, com a peça no próprio celular. Ninguém trava porque a TV apagou.
+- Ninguém é dono do que se toca ali. `actFor(id, ação, dados)` faz a ação em nome da pessoa da vez, e só serve para o que é
+  à vista de todos, como apontar um lugar. Resposta e segredo ficam no celular.
+- Ela é vista de longe e de todos os lados. Deitada, o texto vai virado para as duas pontas; numa TV, em pé. Talvez ninguém
+  alcance a tela: tudo o que a partida precisa também se faz pelo celular.
+- Precisa do `salas.js` 1.3 ou mais novo, na pasta `vendor/` do jogo. Na estante, `celulares: ['tela', 'cada']`.
 
 **Um celular só** (`um-celular.html`): sem sala, a página não usa `Base.game`, mas carrega os mesmos dois arquivos. Põe
 `data-screen` no `<html>` ela mesma (`home`, `game`, `end`), usa o mesmo painel, palco e dock, e tira de `Base` o que já

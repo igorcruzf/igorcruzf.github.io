@@ -4,7 +4,7 @@ Ludoteca virtual com os jogos de mesa que fui digitalizando. Site estático no G
 (`https://igorcruzf.github.io/`), sem build.
 
 Para incluir um jogo novo, acrescente uma entrada em `jogos.js` (nome, link, quantas pessoas,
-quantos minutos dura, se é 1 celular só ou cada um no seu, cooperativo ou competitivo) e uma capa
+quantos minutos dura, se é 1 celular só, cada um no seu ou com uma tela na mesa, cooperativo ou competitivo) e uma capa
 em `mesa.js` (`.capa-<id>`). O passo a passo inteiro, do primeiro arquivo ao teste, e o que vale para todos os
 jogos estão em [NOVO-JOGO.md](NOVO-JOGO.md).
 
@@ -39,6 +39,10 @@ para si: abrir, entrar e voltar para a sala, a tela inicial, o redesenho, os toq
 página, a tela que não apaga e a arrumação da partida, que cabe na tela sem rolar em pé, deitada e no computador. O jogo
 chama `Base.game({ … })` com as regras e as telas dele; as opções estão explicadas no próprio arquivo. O Academia do Dia a
 Dia é anterior e tem a versão dele.
+
+Ele também sabe abrir um aparelho como **tela do meio da mesa** (`?tela=1`): um tablet, uma TV ou um celular a mais, que
+mostra a peça para todo mundo e não conta como jogador. O jogo liga isso com a opção `table`; o primeiro é o Enigma da
+mata.
 
 Os dois arquivos valem para jogos que já estão no ar, e o navegador guarda a cópia antiga por uns 10 minutos:
 acrescente, sem mudar o nome nem o sentido do que existe.

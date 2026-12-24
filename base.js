@@ -6,6 +6,7 @@
  *   toques    toque duplo e toque que chega quando a fase acabou de mudar não valem
  *   partida   ocupa a tela em pé, deitada e no computador, sem rolar a página
  *   aba Mesa  "Encerrar a partida", para quem organiza
+ *   tela      a tela do meio da mesa, para o jogo que tem uma (a opção `table`)
  *
  * O jogo carrega este arquivo no <head>, depois do /mesa.js, e diz só o que é dele:
  *
@@ -33,7 +34,7 @@
   const RESUME_MS = 12 * 60 * 60 * 1000;
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   // Estes não esperam a fase assentar: não mexem na partida, ou são sempre seguros.
-  const ANYTIME = ['mode', 'share', 'leave', 'cancelSearch', 'reload', 'resume', 'claim', 'claimCancel'];
+  const ANYTIME = ['mode', 'share', 'leave', 'cancelSearch', 'reload', 'resume', 'claim', 'claimCancel', 'tableOn', 'tableNew', 'tableOff', 'tableFull', 'tableHere'];
 
   // ---------------------------------------------------------------- arrumação da partida
 
@@ -104,6 +105,10 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
   html[data-screen="game"] #app > .palco { grid-area: palco; min-height: 0; margin-right: 0; padding: 8px 6px 10px var(--borda, 16px); }
   html[data-screen="game"] #app > .dock { grid-area: dock; padding-top: 12px; }
 }
+/* a tela do meio da mesa: o jogo arruma o que está dentro, e a página nunca rola */
+html[data-screen="table"] body { overflow: hidden; }
+html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width: none; height: 100vh; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
+
 @media (min-width: 900px) and (min-height: 561px) {
   html[data-screen="game"] { --mesa-aba-topo: 76px; }
   html[data-screen="game"] #app { padding-top: 24px; padding-bottom: 24px; }
@@ -265,6 +270,8 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
    *   clean     (campo, valor) => o valor corrigido do que a pessoa está digitando
    *   anytime   ações que não esperam a fase assentar (mostrar e esconder, por exemplo)
    *   closed    () a sala fechou: pare os relógios do jogo
+   *   table     (st) => HTML da tela do meio da mesa: um tablet, uma TV ou um celular a mais, que mostra a partida para
+   *             a mesa inteira e não é de ninguém (veja "tela do meio da mesa", embaixo). Precisa do salas.js 1.3
    *   box       classe da caixa de papel do jogo, para a tela inicial ('panel')
    */
   function game(c) {
@@ -276,6 +283,7 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
     const linkCode = (params.get('sala') || '').toUpperCase().slice(0, 4);
 
     const S = {
+      table: !!c.table && params.get('tela') === '1', // este aparelho é a tela do meio da mesa
       room: null, // sala aberta (salas.js)
       state: null, // visão deste jogador
       onScreen: null, // a visão que está desenhada
@@ -305,6 +313,8 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
 
     const basePath = location.pathname.replace(/index\.html$/, '');
     const inviteUrl = (code) => `${location.origin}${basePath}?sala=${code}`;
+    /** O link que abre a sala como a tela do meio da mesa. */
+    const tableUrl = (code) => `${inviteUrl(code)}&tela=1`;
     const trocaBtn = (cls) => (window.Mesa ? Mesa.botao(cls) : ''); // "Trocar de jogo"
 
     /** Toda ação diz de que momento ela é: as regras recusam toque de uma fase que já passou. */
@@ -315,6 +325,21 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
         return true;
       } catch (e) {
         if (!quiet) toast(e.message);
+        return false;
+      }
+    }
+
+    /**
+     * Na tela do meio da mesa quem toca é quem está na vez: a ação vai em nome dessa pessoa, e as regras conferem
+     * como se fosse o celular dela. Nunca use para o que é segredo de alguém, como responder ou mostrar uma carta.
+     */
+    function actFor(id, type, data) {
+      if (!S.room || !S.table) return false;
+      try {
+        S.room.actFor(id, type, { step: S.state ? S.state.step : 0, ...data });
+        return true;
+      } catch (e) {
+        toast(e.message);
         return false;
       }
     }
@@ -341,13 +366,14 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
       const room = new Salas.Room(GAME, code, roomOptions());
       S.room = room;
       S.joining = joining || null;
+      if (S.table) room.asScreen();
       room.subscribe(onRoomChange);
-      if (window.Mesa) Mesa.conecta(GAME.id, room, { convite: inviteUrl(room.code), nota: (id) => (S.onScreen && c.note ? c.note(id) || '' : ''), opcoes: tableOptions });
+      if (window.Mesa && !S.table) Mesa.conecta(GAME.id, room, { convite: inviteUrl(room.code), nota: (id) => (S.onScreen && c.note ? c.note(id) || '' : ''), opcoes: tableOptions });
       room.start().catch((e) => {
         if (S.room === room) goHome('', e.message);
       });
       const keep = LOCAL ? ['brokers', 'away'].filter((k) => params.get(k)).map((k) => `&${k}=${encodeURIComponent(params.get(k))}`).join('') : '';
-      history.replaceState(null, '', `${basePath}?sala=${room.code}${keep}`);
+      history.replaceState(null, '', `${basePath}?sala=${room.code}${S.table ? '&tela=1' : ''}${keep}`);
       onRoomChange();
       return room;
     }
@@ -373,6 +399,12 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
       const room = S.room;
       if (!room || S.creating) return;
       const cur = room.current;
+      if (S.table) {
+        if (cur.found === 'missing') return goHome(room.code, 'Sala não encontrada. Confira o código.');
+        S.state = cur.found === 'found' && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, wentTo: cur.goto } : null;
+        render();
+        return;
+      }
       if (!cur.player && S.joining) {
         // Entrando pelo código: espera achar a sala.
         if (cur.found === 'found') {
@@ -396,7 +428,7 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
       } else if (!cur.player && !S.claim && cur.found === 'missing') {
         return goHome('', 'Essa sala não existe mais. Crie uma nova.');
       }
-      S.state = cur.player && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code } : null;
+      S.state = cur.player && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, ...(c.table && { hasScreen: !!room.hasScreen }) } : null;
       render();
     }
 
@@ -412,6 +444,14 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
       onRoomChange();
     }
 
+    /** A tela do meio da mesa abre a sala, e todo mundo entra por ela: quem entrar primeiro organiza. */
+    function createFromTable() {
+      const options = c.options ? c.options() : {};
+      const room = openRoom(Salas.newCode());
+      room.createEmpty(options);
+      onRoomChange();
+    }
+
     /** Sala em que este celular jogou por último (para o botão "Voltar para a sala"). */
     function lastRoom() {
       const r = Salas.recentRooms(GAME.id)[0];
@@ -423,6 +463,7 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
     const box = c.box || 'panel';
 
     function resumeBox() {
+      if (S.table) return '';
       const r = lastRoom();
       if (!r) return '';
       return `
@@ -434,6 +475,7 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
 
     /** Nome, código e os dois botões. `extra`: campos do jogo, só ao criar a sala. */
     function homeForm(extra = '') {
+      if (S.table) return tableForm();
       const d = S.drafts;
       const join = S.homeMode === 'join';
       return `
@@ -449,6 +491,48 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
           <button class="btn btn-go" type="submit">${join ? 'Entrar na sala' : 'Criar sala'}</button>
           <button class="btn btn-line" type="button" data-action="mode" data-mode="${join ? 'create' : 'join'}">${join ? 'Criar uma sala nova' : 'Entrar com código'}</button>
         </form>`;
+    }
+
+    // ---------- tela do meio da mesa ----------
+
+    /*
+     * Um aparelho que ninguém segura: mostra o que a mesa inteira pode ver, e cada pessoa fica com o que é só dela no
+     * próprio celular. Ele abre a sala com ?tela=1, não entra na lista de jogadores e pode ser trocado por outro a
+     * qualquer momento. Os celulares sabem se ele está ligado (`st.hasScreen`).
+     *
+     *   tableButton()  o botão da tela inicial. Depois dele, homeForm() mostra as opções da tela da mesa
+     *   tableUrl(code) e qr(texto)  para o jogo mostrar no celular como abrir a tela
+     *   actFor(id, …)  o toque na tela da mesa, em nome da pessoa da vez
+     *   st.wentTo      a mesa foi para outro jogo ({ game, code }), ou null
+     *
+     * Botões prontos: data-action="tableFull" (tela cheia) e data-action="tableOff" (desligar).
+     */
+    const tableButton = (cls = 'btn btn-line') => (S.table ? '' : `<button class="${cls}" type="button" data-action="tableOn">Usar este aparelho como tela da mesa</button>`);
+
+    function tableForm() {
+      return `
+        <section class="${box} home-form tela-form">
+          <h2>Tela da mesa</h2>
+          <p>Este aparelho fica no meio da mesa e mostra a partida para todo mundo. Cada pessoa entra com o próprio celular.</p>
+          <button class="btn btn-go" type="button" data-action="tableNew">Abrir uma sala nova</button>
+          <form class="home-form" data-form="home" novalidate>
+            <label class="field"><span>Já tem sala? Digite o código</span>
+              <input class="input input-code" data-draft="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" enterkeyhint="go" value="${h(S.drafts.code)}">
+            </label>
+            ${S.homeError ? `<p class="err" role="alert">${h(S.homeError)}</p>` : ''}
+            <button class="btn btn-line" type="submit">Ligar nesta sala</button>
+          </form>
+          <button class="link" type="button" data-action="tableHere">Voltar: este é o meu celular</button>
+        </section>`;
+    }
+
+    /** O QR code de um endereço, em SVG, com a margem branca que a câmera precisa (vazio se o /mesa.js não carregou). */
+    function qr(text, label = 'QR code da sala') {
+      if (!window.Mesa || !Mesa.qrMatriz) return '';
+      const m = Mesa.qrMatriz(text);
+      const n = m.length + 8;
+      const d = m.map((row, y) => row.map((on, x) => (on ? `M${x + 4} ${y + 4}h1v1h-1z` : '')).join('')).join('');
+      return `<svg class="qr" viewBox="0 0 ${n} ${n}" role="img" aria-label="${h(label)}" shape-rendering="crispEdges"><path d="M0 0h${n}v${n}H0z" fill="#fff"/><path d="${d}" fill="#1D1410"/></svg>`;
     }
 
     function claimBox() {
@@ -482,6 +566,8 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
         ${notices ? `<div class="avisos">${notices}</div>` : ''}
         ${c.screen(st)}`;
     }
+
+    const tableFrame = (st) => `${S.room.current.outdated ? '<div class="avisos"><div class="banner"><span>Esta tela está com outra versão do jogo.</span> <button class="link" data-action="reload">Recarregar</button></div></div>' : ''}${c.table(st)}`;
 
     // ---------- redesenho ----------
 
@@ -523,14 +609,14 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
         if (d.open && d.dataset.at !== String(now)) d.close('no');
       });
 
-      const html = st ? frame(st) : key === 'home' ? c.home() : key === 'claim' ? claimBox() : loadingBox();
+      const html = st ? (S.table ? tableFrame(st) : frame(st)) : key === 'home' ? c.home() : key === 'claim' ? claimBox() : loadingBox();
 
       const active = $app.contains(document.activeElement) ? document.activeElement : null;
       const focusKey = active && selectorOf(active);
       const caret = active && typing(active) ? [active.selectionStart, active.selectionEnd] : null;
       const restore = changed ? null : remember();
 
-      root.dataset.screen = !st ? 'home' : isLive(st) ? 'game' : st.phase;
+      root.dataset.screen = !st ? 'home' : S.table ? 'table' : isLive(st) ? 'game' : st.phase;
       root.dataset.phase = st ? st.phase : '';
       const was = pressed();
       $app.innerHTML = html;
@@ -554,11 +640,12 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
         if (caret) try { el.setSelectionRange(caret[0], caret[1]); } catch { /* campo sem seleção */ }
       }
 
-      const need = !!st && !!c.needsMe && !!c.needsMe(st);
+      const need = !!st && !S.table && !!c.needsMe && !!c.needsMe(st);
       const { title = 'Sua vez', buzz: pattern = 35 } = c.need || {};
-      document.title = !st ? c.title : need ? `• ${title} — ${c.title}` : `Sala ${st.code} — ${c.title}`;
+      document.title = !st ? c.title : S.table ? `Tela da mesa — ${c.title}` : need ? `• ${title} — ${c.title}` : `Sala ${st.code} — ${c.title}`;
       if (need && S.buzzed !== now) buzz(pattern);
       if (need || !st) S.buzzed = now;
+      if (st && S.table) keepAwake();
       if (st && c.after) c.after(st, { moved, changed });
       S.watching = !!st;
     }
@@ -575,6 +662,12 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
     });
 
     function enter() {
+      if (S.table) {
+        const code = Salas.normalizeCode(S.drafts.code || '');
+        if (code.length === 4) return openRoom(code);
+        S.homeError = 'O código tem 4 letras.';
+        return render();
+      }
       const name = (S.drafts.name || '').trim();
       if (!name) {
         S.homeError = 'Escreva seu nome para entrar.';
@@ -650,6 +743,16 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
         }
       },
       claimCancel() { goHome(S.room.code, 'Escolha outro nome para entrar.'); },
+      tableOn() { S.table = true; S.homeError = ''; render(); window.scrollTo({ top: 0 }); },
+      tableHere() { S.table = false; S.homeError = ''; render(); },
+      tableNew() { createFromTable(); },
+      async tableOff() {
+        if (await ask('Desligar esta tela? A partida continua nos celulares.', 'Desligar', { anyPhase: true })) goHome();
+      },
+      tableFull() {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (root.requestFullscreen) root.requestFullscreen().catch(() => toast('Este aparelho não deixa abrir em tela cheia.'));
+      },
     };
 
     document.addEventListener('click', (e) => {
@@ -674,10 +777,11 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
     let wakeLock = null;
     async function keepAwake() {
       if (!S.state || wakeLock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+      wakeLock = 'pedindo'; // um pedido por vez
       try {
         wakeLock = await navigator.wakeLock.request('screen');
         wakeLock.addEventListener('release', () => { wakeLock = null; });
-      } catch { /* sem permissão: tudo bem */ }
+      } catch { wakeLock = null; /* sem permissão: tudo bem */ }
     }
     document.addEventListener('visibilitychange', keepAwake);
     document.addEventListener('pointerdown', keepAwake);
@@ -687,7 +791,10 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
     function start() {
       // Abriu pelo link da sala (ou recarregou): se este celular já está nela, volta direto.
       const code = Salas.normalizeCode(params.get('sala') || '');
-      if (code && Salas.recentRooms(GAME.id).some((r) => r.code === code && r.playerId)) openRoom(code);
+      if (S.table) {
+        if (code) openRoom(code);
+        else render();
+      } else if (code && Salas.recentRooms(GAME.id).some((r) => r.code === code && r.playerId)) openRoom(code);
       // Senão, a turma pode ter vindo de outro jogo da Igoteca: entra direto na sala nova (mesa.js).
       else if (!window.Mesa || !Mesa.recebe(GAME.id, {
         cria: (nome, sala) => createRoom(nome, sala),
@@ -696,7 +803,7 @@ html[data-screen="game"] #app > .dock { position: static; flex: none; margin: 0;
       })) render();
     }
 
-    return { S, $app, h, plural, list, initial, toast, ask, buzz, act, rest, resting, render, isHost, isLive, trocaBtn, inviteUrl, resumeBox, homeForm, endMatch, goHome, start };
+    return { S, $app, h, plural, list, initial, toast, ask, buzz, act, rest, resting, render, isHost, isLive, trocaBtn, inviteUrl, resumeBox, homeForm, endMatch, goHome, start, tableUrl, tableButton, qr, actFor };
   }
 
   // Fora do game(): para a página de um celular só, que não tem sala mas usa a mesma arrumação e as mesmas perguntas.

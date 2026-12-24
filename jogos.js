@@ -3,6 +3,8 @@
 // celulares: 'um'   → precisa de 1 celular só (passa de mão em mão ou fica no meio da mesa)
 //            ['um', 'cada'] → tem os dois modos (aparece nos dois filtros)
 //            'cada' → cada pessoa joga no próprio celular
+//            ['tela', 'cada'] → a peça fica numa tela no meio da mesa (tablet, TV ou um celular a mais), e cada pessoa
+//                     tem o que é só dela no próprio celular. Tem sala, então vai sempre com 'cada', que é jogar sem a tela
 // tipo:      'coop' (todo mundo junto) ou 'versus' (cada um por si)
 // jogadores: [mínimo, máximo]; use null no máximo quando não houver limite
 // minutos:   quanto dura uma partida, mais ou menos
@@ -277,5 +279,26 @@ window.IGOTECA_JOGOS = [
       'Vence quem achar todos os seus tesouros primeiro. Quem cavar na ilha do Kraken perde na hora.',
     ],
     observacao: 'Mais de 700 palavras em 14 temas. Com 2 pessoas, ou se a turma quiser jogar junta, o rival é de mentira.',
+  },
+  {
+    id: 'enigma-da-mata',
+    nome: 'Enigma da mata',
+    baseadoEm: 'Cryptid',
+    url: 'https://igorcruzf.github.io/enigma-da-mata/',
+    repo: 'https://github.com/igorcruzf/enigma-da-mata',
+    capa: 'enigma-da-mata',
+    celulares: ['tela', 'cada'],
+    tipo: 'versus',
+    jogadores: [2, 5],
+    minutos: 40,
+    categorias: ['deducao'],
+    resumo: 'O Saci está num lugar do mapa, e cada pessoa sabe uma coisa sobre qual. Pergunte, repare nas respostas e ache primeiro.',
+    passos: [
+      'Cada pessoa recebe uma dica secreta, tipo “a até 2 passos de uma oca”. Todas as dicas juntas só servem para um lugar do mapa.',
+      'Na sua vez, aponte um lugar e pergunte para alguém: “pode ser aqui?”. A pessoa olha a dica dela e marca que pode ou que não pode.',
+      'Se ela disser que não pode, você também marca um lugar que a sua dica não deixa. Perguntar conta algo sobre você.',
+      'Achou que sabe? Procure o Saci num lugar. Se ninguém disser que não pode, você achou.',
+    ],
+    observacao: 'O mapa fica num tablet, na TV ou num celular a mais, no meio da mesa. Sem outra tela, ele aparece no celular de cada um. Na versão assistida, toque numa pessoa para ver quais dicas ainda podem ser a dela.',
   },
 ];

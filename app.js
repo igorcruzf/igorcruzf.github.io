@@ -31,6 +31,7 @@
 
   const ICONE = {
     cada: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="8" height="14" rx="1.6"/><rect x="13.5" y="5" width="8" height="14" rx="1.6"/></svg>',
+    tela: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="11.5" rx="1.6"/><path d="M8.5 20h7M12 16v4"/></svg>',
     um: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="1.8"/></svg>',
     tempo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     gente: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 19.5c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.5 0 4.4 1.6 5 4.8"/></svg>',
@@ -39,7 +40,12 @@
   };
 
   const modos = (j) => [].concat(j.celulares);
-  const textoCelulares = (j) => (modos(j).length > 1 ? '1 celular ou cada um no seu' : modos(j)[0] === 'um' ? '1 celular só' : 'Cada um no seu celular');
+  const MODOS = { um: '1 celular só', cada: 'Cada um no seu celular', tela: 'Tela na mesa, e cada um com o seu celular' };
+  function textoCelulares(j) {
+    const m = modos(j);
+    if (m.length === 1) return MODOS[m[0]];
+    return m.includes('tela') ? 'Tela na mesa ou cada um no seu' : '1 celular ou cada um no seu';
+  }
   function textoCurto(j) {
     const [min, max] = j.jogadores;
     return max == null ? `${min}+` : min === max ? `${min}` : `${min}–${max}`;
@@ -58,7 +64,7 @@
       <ul class="etiquetas">
         <li>${ICONE.gente}${esc(textoJogadores(j))}</li>
         ${j.minutos ? `<li>${ICONE.tempo}Uns ${j.minutos} minutos</li>` : ''}
-        <li>${ICONE[modos(j).length > 1 ? 'cada' : modos(j)[0]]}${esc(textoCelulares(j))}</li>
+        <li>${ICONE[modos(j).length > 1 && !modos(j).includes('tela') ? 'cada' : modos(j)[0]]}${esc(textoCelulares(j))}</li>
         <li>${ICONE[tipos(j)[0]]}${esc(textoTipo(j))}</li>
       </ul>`;
   }
@@ -117,7 +123,7 @@
           <p class="meta">
             <span title="${esc(textoJogadores(j))}">${ICONE.gente}${esc(textoCurto(j))}</span>
             ${j.minutos ? `<span title="Uns ${j.minutos} minutos por partida">${ICONE.tempo}${j.minutos} min</span>` : ''}
-            ${modos(j).map((m) => `<span title="${m === 'um' ? '1 celular só' : 'Cada um no seu celular'}">${ICONE[m]}</span>`).join('')}
+            ${modos(j).map((m) => `<span title="${MODOS[m]}">${ICONE[m]}</span>`).join('')}
             ${tipos(j).map((t) => `<span title="${t === 'coop' ? 'Cooperativo' : 'Competitivo'}">${ICONE[t]}</span>`).join('')}
           </p>
           <div class="tile-acoes">

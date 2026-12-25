@@ -291,6 +291,8 @@ main, .topo, .rodape {
 .ficha[open] { animation: sobe 0.3s cubic-bezier(.2, .8, .2, 1); }
 @keyframes sobe { from { opacity: 0; transform: translateY(24px) scale(0.98); } }
 .ficha-capa .capa { aspect-ratio: 16 / 7; }
+.ficha-capa .capa-reptiliano-secreto span { margin-top: 2.2cqi; font-size: 9.4cqi; }
+.ficha-capa .capa-reptiliano-secreto svg { inset: -7.9cqi 0 auto; height: auto; aspect-ratio: 16 / 10; }
 .ficha-corpo { position: relative; padding: 20px 22px 24px; display: grid; gap: 6px; }
 .ficha h3 { margin-top: 18px; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-2); }
 .passos { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 8px; }

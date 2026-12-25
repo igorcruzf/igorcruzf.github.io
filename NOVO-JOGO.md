@@ -125,14 +125,14 @@ Quando precisar de algo que o Sem eco não tem:
 | Preciso de… | Veja |
 |---|---|
 | comparar respostas na mesa | `efeito-manada` |
-| papéis secretos e votação | `noite-feliz`, `impostor` |
+| papéis secretos e votação | `noite-feliz`, `impostor`, `reptiliano-secreto` |
 | dois times, um de cada vez | `kraken`, `ponteiro` |
 | dois times trabalhando ao mesmo tempo | `cifra` |
 | arrastar | `ponteiro` (`mostrador.js`), `efeito-manada` |
 | contagem e cronômetro | `oraculo` |
 | um resultado que aparece aos poucos | `kraken`: as regras resolvem tudo num evento só (`dig`), e cada celular mostra em etapas (`onScreen`, no `app.js`, e `unveil`, no `game.js`), sem adiantar placar, vez nem vencedor |
 | um celular só para a mesa, sem sala | `duvido`: basta carregar `/mesa.js`, que mostra o caminho de volta para a turma |
-| a peça numa tela no meio da mesa | `enigma-da-mata`: a opção `table` do `base.js` |
+| a peça numa tela no meio da mesa | `enigma-da-mata`: a opção `table` do `base.js`. Com cenas em movimento, `reptiliano-secreto`: um canvas (`nave.js`) e uma fila de cenas (`tela.js`), que não recebe nenhum segredo |
 | os dois jeitos no mesmo jogo | `impostor`, `ponteiro`, `termometro`: `um-celular.html` é uma página à parte, com um link na tela inicial. No `termometro`, as duas usam o `game.js`, e as regras da sala ficam no `online.js` |
 
 **Conteúdo** é metade do jogo:

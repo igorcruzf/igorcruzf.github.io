@@ -22,10 +22,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..900,50..100&family=Figtree:wght@400..800&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Archivo:wght@900&family=Jacques+Francois+Shadow&family=Mountains+of+Christmas:wght@700&family=Baloo+2:wght@800&family=Archivo+Black&family=Big+Shoulders+Stencil+Display:wght@800&family=Bowlby+One&family=Righteous&family=Lilita+One&family=Cinzel:wght@900&family=Grenze+Gotisch:wght@900&family=Caprasimo&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <header class="topo">
+    <button type="button" class="voce" id="voce" hidden></button>
     <p class="selo">Ludoteca virtual</p>
     <h1 class="titulo">Igo<span>teca</span></h1>
     <p class="linha">Jogos para jogar juntos, na mesma sala. Toque e jogue: abre no navegador, sem instalar nada.</p>
@@ -75,11 +76,14 @@
   </footer>
 
   <dialog class="ficha" id="ficha" aria-labelledby="ficha-nome"></dialog>
+  <dialog class="ficha eu" id="eu" aria-labelledby="eu-titulo"></dialog>
 
   <script src="mesa.js"></script>
+  <script src="avatar.js"></script>
   <script src="jogos.js"></script>
   <script src="vendor/salas.js?v=1"></script>
-  <script src="turma.js?v=1"></script>
+  <script src="turma.js?v=2"></script>
+  <script src="voce.js?v=1"></script>
   <script src="app.js?v=10"></script>
 </body>
 </html>

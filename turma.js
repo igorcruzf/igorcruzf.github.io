@@ -25,6 +25,8 @@
         if (!ev.data || typeof ev.data.id !== 'string') throw new Error('id');
         if (!st.voltou.includes(ev.data.id)) st.voltou.push(ev.data.id);
       }
+      // O avatar de cada um. Quem está com a página de antes ignora este evento, e nada muda para ele.
+      if (ev.type === 'avatar' && window.Avatar) (st.avatares = st.avatares || {})[ev.by] = Avatar.limpa(ev.data && ev.data.a);
     },
   };
 
@@ -53,6 +55,7 @@
   let todosDesde = 0; // desde quando está todo mundo aqui, com uma ida aberta
   let relogio = 0;
   let ultimo = '';
+  let avatarMandado = ''; // o avatar que esta página já mandou para a mesa
 
   const nomeSalvo = () => { try { return Salas.lastName() || ''; } catch { return ''; } };
 
@@ -147,6 +150,7 @@
     chegou = { id: '', em: 0, vivo: false };
     ligado = null;
     religou = 0;
+    avatarMandado = '';
     avisaMesa = () => {};
     clearTimeout(relogio);
   }
@@ -213,9 +217,22 @@
         setTimeout(() => { if (sala === r) avisaMesa(); }, ESPIA + 50);
       }
       confereVolta(c);
+      mandaAvatar(c);
     }
     desenha();
   }
+
+  /** Uma vez ao entrar e outra a cada mudança: a mesma pessoa em dois aparelhos não fica trocando o próprio avatar. */
+  function mandaAvatar(c) {
+    if (!window.Avatar || !c.state) return;
+    const { a } = Avatar.guardado();
+    const texto = JSON.stringify(a);
+    if (texto === avatarMandado) return;
+    avatarMandado = texto;
+    if (JSON.stringify((c.state.avatares || {})[c.player.id]) === texto) return;
+    try { sala.act('avatar', { a }); } catch { /* saiu bem agora */ }
+  }
+  if (window.Avatar) Avatar.ouve(() => { if (sala && sala.current.player) mudou(); });
 
   /** Marca que a turma voltou, para ninguém mais ser levado àquele jogo. */
   function confereVolta(c) {
@@ -240,6 +257,11 @@
   // ---------- desenho ----------
 
   const cor = (i) => Mesa.CORES[i % Mesa.CORES.length];
+  /** O rosto da pessoa, ou a inicial de quem ainda não mandou o avatar. */
+  function bolinha(c, p, i) {
+    const a = window.Avatar && c.state && (c.state.avatares || {})[p.id];
+    return a ? `<i class="rosto" style="--c:${cor(i)}">${Avatar.desenha(a, { corte: 'rosto' })}</i>` : `<i style="--c:${cor(i)}">${esc(Mesa.inicial(p.name))}</i>`;
+  }
   const nomeJogo = (id) => (JOGOS.find((j) => j.id === id) || { nome: 'outro jogo' }).nome;
 
   function htmlForm() {
@@ -296,7 +318,7 @@
       const aqui = eu || c.online.has(p.id);
       const onde = aqui ? '' : g && g.code ? `no ${nomeJogo(g.game)}` : p.away ? 'ausente' : 'sem conexão';
       const nota = onde || [eu ? 'você' : '', c.host && c.host.id === p.id ? 'organiza' : ''].filter(Boolean).join(', ');
-      const dentro = `<i style="--c:${cor(i)}">${esc(Mesa.inicial(p.name))}</i><span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
+      const dentro = `${bolinha(c, p, i)}<span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
       return `<li class="${aqui ? '' : 'longe'}">${eu ? `<div class="pessoa">${dentro}</div>` : `<button type="button" class="pessoa" data-mesa="pessoa" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${nota ? `, ${esc(nota)}` : ''}. Opções">${dentro}</button>`}</li>`;
     }).join('');
     return `

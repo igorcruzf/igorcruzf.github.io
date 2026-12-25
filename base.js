@@ -7,6 +7,7 @@
  *   partida   ocupa a tela em pé, deitada e no computador, sem rolar a página
  *   aba Mesa  "Como se joga", para todo mundo, e "Encerrar a partida", para quem organiza
  *   tela      a tela do meio da mesa, para o jogo que tem uma (a opção `table`)
+ *   avatar    o avatar de cada pessoa da sala, para o jogo que usa (a opção `avatar`, com o /avatar.js)
  *
  * O jogo carrega este arquivo no <head>, depois do /mesa.js, e diz só o que é dele:
  *
@@ -34,7 +35,7 @@
   const RESUME_MS = 12 * 60 * 60 * 1000;
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   // Estes não esperam a fase assentar: não mexem na partida, ou são sempre seguros.
-  const ANYTIME = ['mode', 'share', 'leave', 'cancelSearch', 'reload', 'resume', 'claim', 'claimCancel', 'tableOn', 'tableNew', 'tableOff', 'tableFull', 'tableHere', 'rules'];
+  const ANYTIME = ['mode', 'share', 'leave', 'cancelSearch', 'reload', 'resume', 'claim', 'claimCancel', 'tableOn', 'tableNew', 'tableOff', 'tableFull', 'tableHere', 'rules', 'avatarEdit'];
 
   // ---------------------------------------------------------------- arrumação da partida
 
@@ -70,6 +71,11 @@
 :where(.conn) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(.home-form, .resume, .claim) { display: grid; gap: 12px; }
 :where(.home-form, .resume, .claim) > .btn { width: 100%; }
+:where(.avatar-box) { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+:where(.avatar-face) { flex: none; display: block; width: 64px; height: 64px; }
+:where(.avatar-face svg) { display: block; width: 100%; height: 100%; }
+:where(.avatar-text) { display: grid; gap: 2px; }
+:where(.avatar-go) { text-decoration: underline; text-underline-offset: 3px; }
 
 html #toast {
   position: fixed; top: calc(12px + env(safe-area-inset-top)); right: auto; bottom: auto; left: 50%;
@@ -243,6 +249,19 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
   // ---------------------------------------------------------------- o jogo
 
   /**
+   * O jogo com avatares: cada celular manda o seu, uma vez, e a sala guarda junto do estado. As regras do jogo não veem
+   * nada disso, e quem está com a página antiga só não vê os avatares.
+   */
+  const withAvatars = (rules) => ({
+    ...rules,
+    setup: (options, ctx) => ({ ...rules.setup(options, ctx), avatares: {} }),
+    apply(st, ev, ctx) {
+      if (ev.type !== 'avatar') return rules.apply(st, ev, ctx);
+      st.avatares[ev.by] = window.Avatar.limpa(ev.data && ev.data.a);
+    },
+  });
+
+  /**
    * Obrigatórias:
    *   game      as regras: { id, version, maxPlayers, setup, apply }
    *   title     o nome do jogo
@@ -278,10 +297,13 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
    *   closed    () a sala fechou: pare os relógios do jogo
    *   table     (st) => HTML da tela do meio da mesa: um tablet, uma TV ou um celular a mais, que mostra a partida para
    *             a mesa inteira e não é de ninguém (veja "tela do meio da mesa", embaixo). Precisa do salas.js 1.3
+   *   avatar    true: a sala leva o avatar de cada pessoa (carregue o /avatar.js antes deste arquivo). As telas recebem
+   *             `st.avatars[id]`, de todo mundo, para o Avatar.desenha(); a tela inicial mostra o da pessoa com avatarBox()
    *   box       classe da caixa de papel do jogo, para a tela inicial ('panel')
    */
   function game(c) {
-    const GAME = c.game;
+    const Avatar = c.avatar && window.Avatar; // sem o /avatar.js (falha de rede), o jogo abre sem avatares escolhidos
+    const GAME = Avatar ? withAvatars(c.game) : c.game;
     const own = c.own || (() => ({}));
     const $app = document.getElementById('app');
     const params = new URLSearchParams(location.search);
@@ -303,6 +325,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       moment: null, // fase e momento da partida que estão na tela
       buzzed: null, // momento em que este celular já vibrou para chamar a pessoa
       watching: false, // já mostrou esta sala pelo menos uma vez
+      avatarSent: '', // o avatar que esta página já mandou para a sala
       pending: false, // tem novidade esperando a pessoa soltar o que arrasta
       ...own(),
     };
@@ -391,7 +414,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       if (window.Mesa) Mesa.desconecta();
       if (S.room) S.room.close();
       const { name, code } = S.drafts;
-      Object.assign(S, { room: null, state: null, onScreen: null, joining: null, claim: null, drafts: { name, code } }, own());
+      Object.assign(S, { room: null, state: null, onScreen: null, joining: null, claim: null, avatarSent: '', drafts: { name, code } }, own());
       if (c.closed) c.closed();
     }
 
@@ -410,7 +433,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       const cur = room.current;
       if (S.table) {
         if (cur.found === 'missing') return goHome(room.code, 'Sala não encontrada. Confira o código.');
-        S.state = cur.found === 'found' && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, wentTo: cur.goto } : null;
+        S.state = cur.found === 'found' && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, wentTo: cur.goto, ...avatarsOf(cur) } : null;
         render();
         return;
       }
@@ -437,9 +460,46 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       } else if (!cur.player && !S.claim && cur.found === 'missing') {
         return goHome('', 'Essa sala não existe mais. Crie uma nova.');
       }
-      S.state = cur.player && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, ...(c.table && { hasScreen: !!room.hasScreen }) } : null;
+      S.state = cur.player && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, ...(c.table && { hasScreen: !!room.hasScreen }), ...avatarsOf(cur) } : null;
       render();
+      if (cur.player && cur.state) sendAvatar(cur);
     }
+
+    // ---------- avatares ----------
+
+    /** O avatar de cada pessoa da sala. Quem ainda não mandou aparece com um sorteado pelo id: sai igual em todos. */
+    const avatarsOf = (cur) => (!Avatar ? null : {
+      avatars: Object.fromEntries(cur.roster.list.map((p) => [p.id, Avatar.completa(cur.state.avatares[p.id] || Avatar.sorteia(p.id))])),
+    });
+
+    /**
+     * Manda o meu, ao entrar e quando ele muda. Só uma vez cada: com a mesma pessoa em dois aparelhos, cada um com um
+     * avatar, um ficaria trocando o do outro sem parar.
+     */
+    function sendAvatar(cur) {
+      if (!Avatar) return;
+      const { a } = Avatar.guardado();
+      const text = JSON.stringify(a);
+      if (text === S.avatarSent) return;
+      S.avatarSent = text;
+      if (JSON.stringify(cur.state.avatares[cur.player.id]) === text) return;
+      try { S.room.act('avatar', { a }); } catch { /* saiu bem agora */ }
+    }
+
+    /** Na tela inicial: como a pessoa vai aparecer, e o botão de mudar. `roupa`: a do jogo. */
+    function avatarBox(roupa) {
+      if (!Avatar || S.table) return '';
+      return `
+        <button class="${box} avatar-box" type="button" data-action="avatarEdit">
+          <span class="avatar-face">${Avatar.desenha(Avatar.meu(), { roupa, corte: 'rosto' })}</span>
+          <span class="avatar-text"><b>${Avatar.escolhido() ? 'Você entra assim' : 'Sorteamos este para você'}</b> <span class="avatar-go">${Avatar.escolhido() ? 'Mudar avatar' : 'Montar o meu'}</span></span>
+        </button>`;
+    }
+    if (Avatar) Avatar.ouve(() => {
+      const cur = S.room && S.room.current;
+      if (cur && cur.player && cur.state) sendAvatar(cur);
+      render();
+    });
 
     function createRoom(name, code = Salas.newCode()) {
       const options = c.options ? c.options() : {}; // antes de abrir: opção errada é erro da tela inicial
@@ -740,6 +800,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       },
       cancelSearch() { goHome(S.room ? S.room.code : ''); },
       rules() { Mesa.comoSeJoga(); },
+      avatarEdit() { Avatar.abre(); },
       reload() { location.reload(); },
       resume(el) { openRoom(el.dataset.code); },
       claim() {
@@ -813,7 +874,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       })) render();
     }
 
-    return { S, $app, h, plural, list, initial, toast, ask, buzz, act, rest, resting, render, isHost, isLive, trocaBtn, inviteUrl, resumeBox, homeForm, endMatch, goHome, start, tableUrl, tableButton, qr, actFor };
+    return { S, $app, h, plural, list, initial, toast, ask, buzz, act, rest, resting, render, isHost, isLive, trocaBtn, inviteUrl, resumeBox, homeForm, avatarBox, endMatch, goHome, start, tableUrl, tableButton, qr, actFor };
   }
 
   // Fora do game(): para a página de um celular só, que não tem sala mas usa a mesma arrumação e as mesmas perguntas.

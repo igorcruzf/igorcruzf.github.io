@@ -48,6 +48,12 @@ main, .topo, .rodape {
 /* ---------- topo ---------- */
 
 .topo { padding-top: max(28px, env(safe-area-inset-top)); padding-bottom: 18px; }
+/* o avatar da pessoa, no canto: abre a folha dela */
+.voce { float: right; display: flex; align-items: center; gap: 9px; min-height: 52px; margin: 0 0 8px 14px; padding: 4px 16px 4px 4px; border: 1.5px solid var(--linha); border-radius: 999px; background: var(--papel-2); font-weight: 700; font-size: 15px; line-height: 1.15; text-align: left; }
+.voce:hover { border-color: var(--tinta-2); }
+.voce .rosto { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--c, #FFD447); }
+.rosto svg { display: block; width: 100%; height: 100%; }
+.voce span { max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .selo {
   display: inline-block;
   font-size: 12px;
@@ -109,6 +115,7 @@ main, .topo, .rodape {
 .mesa-gente li { min-width: 0; }
 .pessoa { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 10px 6px 6px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.2); color: inherit; text-align: left; }
 .pessoa i { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 2.5px solid #FFF6E4; background: var(--c); color: #2A1A0C; font-style: normal; font-weight: 800; font-size: 18px; }
+.pessoa i.rosto { width: 44px; height: 44px; overflow: hidden; }
 .pessoa span { min-width: 0; line-height: 1.15; }
 .pessoa b, .pessoa small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pessoa small { font-size: 13px; font-weight: 600; color: #F1DFC0; }
@@ -307,6 +314,18 @@ main, .topo, .rodape {
   line-height: 1;
 }
 .fechar:hover { background: rgba(29, 26, 22, 0.14); }
+
+/* ---------- a folha da pessoa ---------- */
+
+.eu { width: min(460px, calc(100vw - 24px)); }
+.eu-topo { display: flex; justify-content: center; height: 230px; padding: 16px 0 0; background: var(--fundo); overflow: hidden; }
+.eu-topo svg { height: 100%; width: auto; }
+.eu .ficha-corpo { gap: 14px; }
+.eu .fechar { position: absolute; background: rgba(255, 250, 238, 0.9); }
+.eu label { display: grid; gap: 5px; font-weight: 700; font-size: 14px; color: var(--tinta-2); }
+.eu input { width: 100%; height: 50px; padding: 0 14px; border: 1.5px solid var(--linha); border-radius: 12px; background: #fff; color: var(--tinta); font: 600 18px var(--texto); }
+.eu .botao { justify-content: center; width: 100%; min-height: 50px; }
+.eu .onde { color: var(--tinta-2); font-size: 15px; }
 
 @media (max-width: 520px) {
   body { font-size: 16px; }

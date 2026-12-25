@@ -1,0 +1,605 @@
+/*
+ * avatar.js — o avatar de cada pessoa: as peças, o desenho, onde ele fica guardado e a folha de montar.
+ *
+ * A pessoa monta uma vez e joga com ele em todos os jogos: eles dividem o mesmo localStorage. O jogo liga com uma
+ * linha, `Base.game({ avatar: true, … })`, e recebe o de todo mundo em `st.avatars[id]`. A roupa é do jogo.
+ *
+ *   Avatar.meu()                 o avatar deste celular, sempre completo. Quem nunca montou tem um sorteado, que fica
+ *   Avatar.escolhido()           a pessoa já montou o dela?
+ *   Avatar.guarda(avatar)        guarda e avisa quem ouve
+ *   Avatar.ouve(fn)              chama fn quando o avatar muda, aqui ou em outra aba. Devolve como parar
+ *   Avatar.desenha(avatar, { roupa, corte, nome })   o SVG. roupa: 'casa' ou a do jogo, uma função. corte: 'corpo',
+ *                                'rosto' ou "x y largura altura". nome: para quem não enxerga
+ *   Avatar.pecas                 o desenho por dentro, para o jogo que anima: cabeca(), corpo(), roupas
+ *   Avatar.abre()                a folha de montar, por cima da página. Devolve uma promessa: true se guardou
+ *   Avatar.completa(avatar)      o que falta, ou ninguém conhece, vira a primeira opção
+ *   Avatar.limpa(avatar)         só o que tem cara de avatar, para o que chega de outro celular
+ *   Avatar.sorteia(semente)      a mesma semente dá sempre o mesmo avatar
+ *
+ * Os ids das peças ficam guardados nos celulares: depois de publicado, um id não muda nem some. Peça nova pode entrar.
+ */
+(function () {
+  'use strict';
+
+  // As peças e o desenho, tal como vêm do pecas.js: um módulo só, para o jogo carregar um arquivo.
+  const PECAS = ((module) => {
+    // O avatar da pessoa, em peças que se combinam: pele, cabelo, olhos, nariz, boca, barba, óculos, brincos e o que vai na cabeça.
+    // Sem dependências; roda no navegador (window.AvatarPecas) e no Node. A roupa não é do avatar: cada jogo veste a sua.
+    //
+    //   AvatarPecas.desenha(avatar, { roupa: 'casa', corte: 'corpo' | 'rosto', chapeu: false })  -> SVG em texto
+    //   AvatarPecas.cabeca(avatar, { olho, boca, vira, limpa, chapeu })                          -> só a cabeça, num quadro de ±90 x ±120
+    //   AvatarPecas.completa(avatar)                                                             -> troca o que falta ou é desconhecido
+    //
+    // Os ids não mudam nem somem depois de publicados. Peça nova entra no fim da lista.
+    (function (root) {
+      'use strict';
+      const TINTA = '#150F33', OURO = '#FFC24A';
+      const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+      const esc = (c, t = .28) => mix(c, '#1B1030', t), cla = (c, t = .3) => mix(c, '#ffffff', t);
+      const K = .215; // tamanho da cabeça no corpo
+      const cor = (id, nome, c) => ({ id, nome, cor: c }), op = (l) => l.split(' ').map((q) => { const [id, nome] = q.split('='); return { id, nome: (nome || id[0].toUpperCase() + id.slice(1)).replace(/_/g, ' ') }; });
+      /** O pedaço do rosto que a miniatura mostra: canto e lado, no quadro da cabeça. */
+      const pedaco = (x, y, l) => [x * K, -72 + y * K, l * K, l * K].map((v) => +v.toFixed(2)).join(' ');
+
+      // Cada parte tem um id e as opções dela. `junto`: aparece na aba de outra parte. `corte`: o pedaço que a miniatura mostra.
+      // `sem`: o que a miniatura tira da frente. Para o sorteio, `raro` é a chance de ficar sem aquilo e `pouco`, o que quase não sai.
+      const partes = [
+        { id: 'pele', nome: 'Tom de pele', aba: 'Pele', tipo: 'cor', opcoes: [cor('p1', 'Muito clara', '#FFE0C9'), cor('p2', 'Clara', '#FBD3B0'), cor('p3', 'Clara dourada', '#F0B48C'), cor('p4', 'Bege', '#DDA374'), cor('p5', 'Morena clara', '#C98C5C'),
+          cor('p6', 'Morena', '#B07449'), cor('p7', 'Marrom', '#945C3C'), cor('p8', 'Escura', '#754631'), cor('p9', 'Muito escura', '#5E3929'), cor('p10', 'Retinta', '#4C2D22')] },
+        { id: 'corCabelo', nome: 'Cor do cabelo, da barba e da sobrancelha', tipo: 'cor', junto: ['cabelo', 'barba'], pouco: ['vermelho', 'rosa', 'roxo', 'azul', 'verde'], opcoes: [cor('preto', 'Preto', '#241A33'), cor('castanho', 'Castanho', '#563322'), cor('chocolate', 'Castanho-claro', '#845032'), cor('mel', 'Mel', '#B1712F'),
+          cor('loiro', 'Loiro', '#F2C04A'), cor('platinado', 'Platinado', '#F3E3B8'), cor('ruivo', 'Ruivo', '#DB6030'), cor('grisalho', 'Grisalho', '#A7A2B8'), cor('branco', 'Branco', '#EDEAF5'), cor('vermelho', 'Vermelho', '#CF2F45'), cor('rosa', 'Rosa', '#F06FB4'), cor('roxo', 'Roxo', '#8B66EA'), cor('azul', 'Azul', '#3E7BF0'), cor('verde', 'Verde', '#3FB573')] },
+        { id: 'cabelo', nome: 'Cabelo', tipo: 'peca', sem: { topo: 'nada' }, opcoes: op('curto lado=De_lado topete espetado degrade=Degradê raspado cacheado cachos=Cachos_longos black dreads trancas=Tranças coque franja longo ondulado rabo=Rabo_de_cavalo chiquinhas moicano calvo careca coques=Dois_coques chanel mullet alto=Alto_e_reto') },
+        { id: 'corOlhos', nome: 'Cor dos olhos', tipo: 'cor', junto: 'olhos', pouco: ['violeta', 'vermelho'], opcoes: [cor('preto', 'Pretos', '#2B1F42'), cor('castanho', 'Castanhos', '#7A4422'), cor('mel', 'Mel', '#C98A2B'), cor('verde', 'Verdes', '#3E9B57'), cor('azul', 'Azuis', '#3C8FE0'), cor('cinza', 'Cinza', '#8893A8'), cor('violeta', 'Violeta', '#8A5FE0'), cor('vermelho', 'Vermelhos', '#D93A48')] },
+        { id: 'olhos', nome: 'Olhos', tipo: 'peca', corte: pedaco(-62, -68, 136), sem: { oculos: 'nenhum', topo: 'nada' }, opcoes: op('redondos grandes puxados amendoados cilios=Com_cílios sono=Com_sono felizes piscada pontinhos') },
+        { id: 'sobrancelha', nome: 'Sobrancelha', tipo: 'peca', junto: 'olhos', pouco: ['brava', 'preocupada', 'sem'], corte: pedaco(-62, -84, 136), sem: { oculos: 'nenhum', topo: 'nada' }, opcoes: op('normal grossa fina arqueada reta brava preocupada sem') },
+        { id: 'nariz', nome: 'Nariz', tipo: 'peca', corte: pedaco(-44, -30, 100), sem: { oculos: 'nenhum' }, opcoes: op('curvo pequeno redondo largo pontudo comprido arrebitado pontinhos aquilino') },
+        { id: 'boca', nome: 'Boca', tipo: 'peca', pouco: ['reta', 'surpresa', 'triste'], corte: pedaco(-50, 6, 112), sem: { oculos: 'nenhum', barba: 'nenhuma' }, opcoes: op('sorriso sorrisao=Sorrisão lado=De_lado reta=Séria lingua=Língua surpresa batom triste dentinhos') },
+        { id: 'barba', nome: 'Barba', tipo: 'peca', raro: .62, corte: pedaco(-106, -28, 224), sem: { oculos: 'nenhum' }, opcoes: op('nenhuma=Sem_barba porfazer=Por_fazer fino=Bigode_fino bigode bigodao=Bigodão cavanhaque circulo=Fechado costeletas curta cheia longa mosca') },
+        { id: 'corOculos', nome: 'Cor da armação', tipo: 'cor', junto: 'oculos', opcoes: [cor('preto', 'Preta', '#1B1430'), cor('marrom', 'Marrom', '#8A4B22'), cor('vermelho', 'Vermelha', '#D23A50'), cor('dourado', 'Dourada', '#E0A52E'), cor('prata', 'Prateada', '#A3AEC2'), cor('azul', 'Azul', '#2F6FE0'), cor('rosa', 'Rosa', '#EC5FA8'), cor('verde', 'Verde', '#2C9A5E')] },
+        { id: 'oculos', nome: 'Óculos', tipo: 'peca', raro: .55, corte: pedaco(-100, -100, 212), sem: { topo: 'nada' }, opcoes: op('nenhum=Sem_óculos redondo quadrado fino=Fininho gatinho aviador escuro coracao=Coração monoculo=Monóculo tapaolho=Tapa-olho meia=Meia_armação') },
+        { id: 'corTopo', nome: 'Cor do que vai na cabeça', tipo: 'cor', junto: 'topo', opcoes: [cor('vermelho', 'Vermelho', '#E5484D'), cor('laranja', 'Laranja', '#F59B1F'), cor('amarelo', 'Amarelo', '#FFD23F'), cor('verde', 'Verde', '#3FA45B'), cor('azul', 'Azul', '#3B82F6'), cor('roxo', 'Roxo', '#8452E0'), cor('rosa', 'Rosa', '#F274C4'), cor('marrom', 'Marrom', '#A3663A'), cor('preto', 'Preto', '#33284F'), cor('branco', 'Branco', '#F4EFE2')] },
+        { id: 'topo', nome: 'Topo da cabeça', aba: 'Topo', tipo: 'peca', raro: .6, opcoes: op('nada bone=Boné bonetras=Boné_virado gorro chapeu=Chapéu palha=De_palha cowboy bandana lenco=Lenço tiara laco=Laço flor fone coroa festa=De_festa gato=Orelhinhas turbante boina cartola antenas') },
+        { id: 'corBrinco', nome: 'Cor do brinco', tipo: 'cor', junto: 'brincos', opcoes: [cor('dourado', 'Dourado', '#FFC24A'), cor('prata', 'Prateado', '#CFD6E4'), cor('preto', 'Preto', '#33284F'), cor('vermelho', 'Vermelho', '#E5484D'), cor('azul', 'Azul', '#38A3F8'), cor('verde', 'Verde', '#2FB886'), cor('rosa', 'Rosa', '#F274C4')] },
+        { id: 'brincos', nome: 'Brincos', tipo: 'peca', raro: .6, corte: pedaco(-150, -34, 130), sem: { topo: 'nada' }, opcoes: op('nenhum=Sem_brinco bolinha argola argolao=Argolão gota perola=Pérola estrela alargador pena umlado=De_um_lado_só') },
+        { id: 'marcas', nome: 'Marcas', tipo: 'peca', raro: .7, corte: pedaco(-72, -58, 156), opcoes: op('nenhuma sardas pinta coradas=Bochechas_coradas cicatriz curativo rugas=Rugas_de_sorriso') },
+        { id: 'cor', nome: 'Sua cor', tipo: 'cor', opcoes: [cor('vermelho', 'Vermelho', '#E5484D'), cor('laranja', 'Laranja', '#FF8B3D'), cor('amarelo', 'Amarelo', '#FFD23F'), cor('verde', 'Verde', '#8BD448'), cor('turquesa', 'Turquesa', '#12B5A5'), cor('azul-claro', 'Azul-claro', '#38BDF8'), cor('azul', 'Azul', '#3B82F6'), cor('marinho', 'Azul-marinho', '#3A3F9E'), cor('roxo', 'Roxo', '#9B6BF2'), cor('rosa', 'Rosa', '#F274C4'), cor('vinho', 'Vinho', '#A3324F'), cor('branco', 'Branco', '#F4EFE2')] },
+      ];
+      const POR = Object.fromEntries(partes.map((p) => [p.id, p]));
+      const corDe = (parte, id) => (POR[parte].opcoes.find((o) => o.id === id) || POR[parte].opcoes[0]).cor;
+      const completa = (a) => Object.fromEntries(partes.map((p) => [p.id, a && p.opcoes.some((o) => o.id === a[p.id]) ? a[p.id] : p.opcoes[0].id]));
+
+      // ------------------------------------------------------------------ cabelo: [atrás da cabeça, na frente]
+      const bola = (l, c) => l.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+      const risco = (d, c, w = 8, o = 1) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"${o < 1 ? ` opacity="${o}"` : ''}/>`;
+      const p = (d, c, o = 1) => `<path d="${d}" fill="${c}"${o < 1 ? ` fill-opacity="${o}"` : ''}/>`;
+      const NUCA = 'M-92 -8C-102 -98 -58 -134 0 -134C58 -134 102 -98 92 -8Z';
+      const MEIO = 'M-90 -18C-94 -98 -52 -132 0 -132C52 -132 94 -98 90 -18C82 -58 54 -82 0 -96C-54 -82 -82 -58 -90 -18Z';
+      const CABELOS = {
+        careca: () => ['', risco('M-48 -92C-30 -108 -6 -112 14 -108', '#fff', 10, .5)],
+        calvo: (c) => [p('M-96 26C-110 -30 -96 -62 -84 -66L84 -66C96 -62 110 -30 96 26Z', c), risco('M-48 -92C-30 -108 -6 -112 14 -108', '#fff', 10, .5)],
+        raspado: (c) => ['', p('M-89 -26C-93 -96 -54 -117 0 -117C54 -117 93 -96 89 -26C84 -58 70 -76 50 -84C16 -92 -24 -92 -52 -84C-72 -74 -84 -56 -89 -26Z', c, .78)],
+        degrade: (c, e, l) => [p('M-91 -2C-100 -92 -58 -124 0 -124C58 -124 100 -92 91 -2C88 -30 84 -48 80 -58H-80C-84 -48 -88 -30 -91 -2Z', e, .5), p('M-89 -26C-93 -92 -58 -114 0 -114C58 -114 93 -92 89 -26C85 -54 76 -70 62 -80H-62C-76 -70 -85 -54 -89 -26Z', e, .55) + p('M-70 -78C-84 -118 -56 -146 -8 -146C48 -148 84 -122 72 -80C58 -90 40 -96 20 -96C-10 -96 -44 -92 -70 -78Z', c) + risco('M-46 -114C-28 -128 4 -132 34 -126', l)],
+        curto: (c, e, l) => [p(NUCA, e), p('M-88 -40C-88 -108 -48 -132 6 -132C60 -130 92 -98 88 -40C78 -66 62 -84 40 -92C24 -76 -32 -72 -56 -84C-72 -72 -82 -60 -88 -40Z', c) + risco('M-44 -104C-20 -120 20 -122 48 -108', l)],
+        lado: (c, e, l) => [p(NUCA, e), p('M-90 -22C-100 -98 -52 -140 10 -138C68 -136 100 -96 90 -22C86 -52 78 -68 64 -78C34 -58 -14 -62 -44 -98C-54 -80 -80 -62 -90 -22Z', c) + risco('M-30 -112C-4 -126 34 -124 58 -106', l)],
+        topete: (c, e, l) => [p(NUCA, e), p('M-90 -28C-96 -78 -84 -112 -62 -124C-52 -160 20 -178 82 -146C72 -144 70 -138 74 -132C98 -112 98 -68 90 -28C82 -56 72 -72 56 -84C10 -72 -36 -78 -58 -92C-76 -76 -84 -54 -90 -28Z', c) + risco('M-44 -122C-20 -142 24 -148 56 -138', l, 9)],
+        espetado: (c, e, l) => [p(NUCA, e), `<path d="M-88 -26L-102 -66L-82 -74L-92 -116L-56 -104L-48 -150L-14 -118L10 -160L32 -118L62 -148L64 -104L98 -112L82 -72L102 -64L88 -26C82 -54 72 -70 54 -80C20 -66 -26 -68 -56 -80C-74 -68 -84 -52 -88 -26Z" fill="${c}" stroke="${c}" stroke-width="9" stroke-linejoin="round"/>` + risco('M-34 -112L-26 -126M10 -118L14 -134M44 -110L54 -124', l, 7)],
+        alto: (c, e, l) => [p(NUCA, e), p('M-88 -34L-93 -140Q-92 -160 -72 -160H72Q92 -160 93 -140L88 -34C82 -60 68 -76 48 -82H-48C-68 -76 -82 -60 -88 -34Z', c) + risco('M-66 -140Q-20 -146 30 -145', l)],
+        moicano: (c, e, l) => [p('M-88 -20C-94 -96 -56 -126 0 -126C56 -126 94 -96 88 -20Z', e, .45) + p('M-30 -96C-46 -150 -34 -196 4 -200C-4 -184 22 -186 30 -196C34 -170 48 -170 52 -176C52 -140 44 -112 30 -96Z', e), p('M-24 -84C-38 -132 -26 -174 -2 -186C-4 -164 16 -166 22 -176C26 -152 38 -150 40 -156C42 -128 34 -104 24 -84Q0 -74 -24 -84Z', c) + risco('M-10 -110C-16 -134 -12 -150 -6 -162', l, 7, .8)],
+        mullet: (c, e, l) => [p('M-94 -10C-104 -100 -58 -136 0 -136C58 -136 104 -100 94 -10C100 34 114 84 104 124C84 128 66 112 58 84L-58 84C-66 112 -84 128 -104 124C-114 84 -100 34 -94 -10Z', e), `<path d="M-88 -30C-92 -108 -48 -134 4 -134C60 -132 94 -100 88 -30L74 -66L54 -56L38 -82L12 -62L-8 -84L-32 -62L-50 -84L-70 -60Z" fill="${c}" stroke="${c}" stroke-width="7" stroke-linejoin="round"/>` + risco('M-44 -106C-20 -122 20 -122 48 -108', l)],
+        cacheado: (c, e) => [bola([[-70, -84, 40], [0, -118, 52], [70, -84, 40], [-92, -36, 32], [92, -36, 32], [-38, -112, 44], [38, -112, 44]], e), bola([[-62, -92, 26], [-24, -104, 28], [18, -104, 28], [58, -92, 26]], c)],
+        cachos: (c, e) => [bola([[0, -112, 54], [-46, -106, 46], [46, -106, 46], [-84, -66, 40], [84, -66, 40], [-102, -14, 36], [102, -14, 36], [-104, 38, 36], [104, 38, 36], [-98, 90, 36], [98, 90, 36], [-84, 128, 26], [84, 128, 26]], e) + bola([[-100, 14, 18], [100, 14, 18], [-104, 66, 18], [104, 66, 18]], c), bola([[-70, -80, 24], [-40, -100, 28], [0, -106, 29], [40, -100, 28], [70, -80, 24]], c)],
+        black: (c, e, l) => [bola([[0, -62, 122], [-104, -106, 32], [-128, -52, 30], [-116, 6, 28], [104, -106, 32], [128, -52, 30], [116, 6, 28], [-60, -152, 34], [0, -174, 34], [60, -152, 34]], e) + risco('M-92 -112C-72 -146 -36 -164 0 -166', l, 11, .5), p('M-90 -16C-95 -74 -60 -100 0 -100C60 -100 95 -74 90 -16C78 -50 54 -70 0 -70C-54 -70 -78 -50 -90 -16Z', c)],
+        dreads: (c, e, l) => [p(NUCA, e) + [-104, -88, 88, 104].map((x, i) => risco(`M${x * .8} -84C${x} -40 ${x} 20 ${x * (i % 3 ? 1 : 1.04)} ${i % 3 ? 112 : 84}`, i % 2 ? c : e, 21)).join('') + [-96, 96].map((x) => `<circle cx="${x * .93}" cy="86" r="8" fill="${OURO}"/>`).join(''), p('M-90 -18C-96 -100 -52 -136 0 -136C52 -136 96 -100 90 -18C82 -58 56 -78 0 -84C-56 -78 -82 -58 -90 -18Z', c) + risco('M-64 -108L-74 -56M-38 -124L-44 -76M-8 -130L-10 -80M24 -128L26 -78M52 -116L60 -66', l, 6, .55)],
+        trancas: (c, e, l) => ['<g>' + p(NUCA, e) + [-1, 1].map((s) => [0, 1, 2, 3, 4].map((i) => `<ellipse cx="${s * (96 + i * 2)}" cy="${-14 + i * 28}" rx="18" ry="17" fill="${i % 2 ? c : e}"/>`).join('') + `<circle cx="${s * 106}" cy="122" r="11" fill="${OURO}"/>`).join('') + '</g>', p('M-90 -18C-94 -98 -52 -132 0 -132C52 -132 94 -98 90 -18C82 -58 54 -80 0 -92C-54 -80 -82 -58 -90 -18Z', c) + risco('M0 -132V-92M-40 -124L-30 -86M40 -124L30 -86M-70 -98L-58 -70M70 -98L58 -70', l, 5, .6)],
+        franja: (c, e, l) => [p('M-98 76C-112 -20 -104 -134 0 -136C104 -134 112 -20 98 76C92 92 62 92 58 76L-58 76C-62 92 -92 92 -98 76Z', e), p('M-90 4C-98 -92 -54 -130 0 -130C54 -130 98 -92 90 4C84 -34 82 -50 78 -58L-78 -58C-82 -50 -84 -34 -90 4Z', c) + risco('M-62 -84C-44 -108 -4 -114 34 -106', l, 9)],
+        chanel: (c, e, l) => [p('M-98 84C-116 -20 -106 -136 0 -138C106 -136 116 -20 98 84C94 100 64 98 58 82L-58 82C-64 98 -94 100 -98 84Z', e), p('M-92 18C-102 -92 -54 -132 0 -132C54 -132 102 -92 92 18C88 -34 66 -76 18 -94C-14 -60 -74 -50 -92 18Z', c) + risco('M-60 -84C-46 -104 -20 -116 6 -116M44 -104C62 -92 74 -72 80 -48', l)],
+        longo: (c, e, l) => [p('M-100 0C-112 -106 -62 -138 0 -138C62 -138 112 -106 100 0C104 50 124 100 116 146C108 162 70 160 62 140C66 118 62 100 58 84L-58 84C-62 100 -66 118 -62 140C-70 160 -108 162 -116 146C-124 100 -104 50 -100 0Z', e) + risco('M-100 40C-98 76 -104 104 -98 132M100 40C98 76 104 104 98 132', c, 9), p('M-92 14C-100 -92 -54 -132 0 -132C54 -132 100 -92 92 14C86 -38 60 -78 0 -98C-60 -78 -86 -38 -92 14Z', c) + risco('M-64 -78C-50 -100 -32 -112 -12 -118M12 -118C34 -110 50 -98 62 -80', l)],
+        ondulado: (c, e, l) => [p('M-96 0C-108 -106 -62 -140 0 -140C62 -140 108 -106 96 0C96 14 124 22 118 48C112 66 128 78 122 102C116 120 126 128 112 146C94 156 68 150 62 132C66 112 60 98 58 84L-58 84C-60 98 -66 112 -62 132C-68 150 -94 156 -112 146C-126 128 -116 120 -122 102C-128 78 -112 66 -118 48C-124 22 -96 14 -96 0Z', e) + risco('M-100 34C-90 56 -108 74 -98 98C-92 114 -102 124 -94 134M100 34C90 56 108 74 98 98C92 114 102 124 94 134', c, 9), p('M-92 6C-100 -94 -54 -134 6 -134C60 -132 100 -92 92 6C90 -22 70 -34 66 -56C60 -76 40 -74 26 -96C6 -70 -26 -74 -44 -58C-66 -46 -76 -34 -92 6Z', c) + risco('M-56 -86C-38 -106 -14 -114 10 -114', l)],
+        rabo: (c, e, l) => [p('M52 -110C120 -150 168 -96 150 -26C144 6 122 26 104 28C120 -8 112 -54 74 -76Z', e) + risco('M100 -112C132 -104 138 -60 128 -20', c, 9) + p(NUCA, e) + `<circle cx="76" cy="-92" r="15" fill="${OURO}"/>`, p('M-90 -14C-98 -94 -54 -130 0 -130C54 -130 96 -98 90 -20C82 -56 66 -76 44 -88C10 -58 -44 -50 -76 -58C-84 -44 -88 -30 -90 -14Z', c) + risco('M-60 -92C-38 -114 6 -120 40 -110', l)],
+        coque: (c, e, l) => [`<circle cx="0" cy="-150" r="36" fill="${e}"/>` + risco('M-30 -160A34 34 0 0 1 10 -180', l, 7) + p('M-94 -10C-104 -100 -60 -138 0 -138C60 -138 104 -100 94 -10Z', e) + '<rect x="-26" y="-130" width="52" height="13" rx="6" fill="#FF6A4D"/>', p('M-90 -14C-96 -96 -54 -132 0 -132C54 -132 96 -96 90 -14C82 -46 74 -62 60 -76C30 -64 -26 -62 -58 -78C-74 -62 -84 -44 -90 -14Z', c) + risco('M-66 -92C-44 -116 0 -124 40 -112', l)],
+        chiquinhas: (c, e, l) => [[-1, 1].map((s) => p(`M${s * 78} -86C${s * 120} -124 ${s * 158} -92 ${s * 150} -34C${s * 148} -2 ${s * 134} 26 ${s * 112} 34C${s * 116} -2 ${s * 104} -40 ${s * 80} -58Z`, e) + risco(`M${s * 112} -92C${s * 134} -84 ${s * 136} -48 ${s * 130} -16`, c, 9) + `<circle cx="${s * 84}" cy="-76" r="13" fill="#FF6A4D"/>`).join('') + p(NUCA, e), p(MEIO, c) + risco('M0 -130V-98', e, 6) + risco('M-62 -88C-50 -104 -34 -112 -20 -116M20 -116C36 -112 50 -104 60 -90', l)],
+        coques: (c, e, l) => [bola([[-72, -128, 35], [72, -128, 35]], e) + risco('M-96 -140A28 28 0 0 1 -74 -154M50 -140A28 28 0 0 1 72 -154', l, 7) + p(NUCA, e), p(MEIO, c) + risco('M0 -130V-98', e, 6) + risco('M-62 -88C-50 -104 -34 -112 -20 -116M20 -116C36 -112 50 -104 60 -90', l)],
+      };
+
+      // ------------------------------------------------------------------ o que vai na cabeça
+      // aba: até onde o chapéu esconde o cabelo. solto: fica mesmo quando o jogo põe outro chapéu por cima.
+      const CHAPEUS = {
+        nada: () => '',
+        gorro: (c) => p('M-92 -58C-98 -130 -52 -160 0 -160C52 -160 98 -130 92 -58Z', c) + risco('M-60 -124C-44 -144 -10 -150 20 -148', cla(c, .45), 9) + `<rect x="-98" y="-78" width="196" height="32" rx="16" fill="${esc(c, .2)}"/>` + risco('M-60 -72v20M-30 -73v22M0 -74v24M30 -73v22M60 -72v20', esc(c, .42), 5, .7) + `<circle cy="-168" r="18" fill="#FFF3D9"/>`,
+        bone: (c) => p('M-93 -56C-99 -130 -52 -154 0 -154C52 -154 99 -130 93 -56Q0 -76 -93 -56Z', c) + p('M10 -153C62 -150 99 -124 93 -56Q74 -62 54 -65C62 -110 44 -140 10 -153Z', esc(c, .16)) + risco('M-62 -118C-46 -136 -20 -142 0 -142', cla(c, .4)) + p('M-46 -66C10 -90 118 -88 148 -52C152 -40 138 -34 124 -38C76 -54 10 -52 -46 -48Q-56 -58 -46 -66Z', esc(c, .3)) + `<circle cy="-154" r="8" fill="${esc(c, .3)}"/>`,
+        bonetras: (c) => p('M-126 -34C-132 -52 -110 -72 -84 -72L-78 -46C-94 -46 -112 -34 -126 -34Z', esc(c, .34)) + p('M-93 -54C-99 -130 -52 -154 0 -154C52 -154 99 -130 93 -54Q0 -74 -93 -54Z', c) + risco('M-62 -118C-46 -136 -20 -142 0 -142', cla(c, .4)) + `<path d="M-34 -64Q0 -114 34 -64Q0 -70 -34 -64Z" fill="${esc(c, .62)}"/>` + risco('M-34 -66Q0 -72 34 -66', esc(c, .3), 9) + `<circle cy="-154" r="8" fill="${esc(c, .3)}"/>`,
+        boina: (c) => p('M-100 -70C-126 -112 -74 -160 8 -156C82 -152 126 -116 102 -76C62 -58 -44 -54 -100 -70Z', c) + p('M40 -152C96 -142 122 -110 102 -76C86 -68 66 -65 46 -63C76 -86 76 -124 40 -152Z', esc(c, .18)) + risco('M-70 -106C-54 -128 -22 -138 8 -138', cla(c, .4)) + risco('M10 -156Q12 -168 20 -172', esc(c, .3), 9) + risco('M-92 -66C-40 -54 50 -54 94 -70', esc(c, .32), 11),
+        palha: (c) => `<ellipse cx="0" cy="-62" rx="150" ry="27" fill="#D9A441"/><ellipse cx="0" cy="-67" rx="150" ry="24" fill="#F6CF73"/>` + p('M-80 -66C-86 -138 -44 -156 0 -156C44 -156 86 -138 80 -66Q0 -48 -80 -66Z', '#F6CF73') + risco('M-60 -128Q0 -148 60 -128M-74 -108Q0 -128 74 -108', '#D9A441', 4, .8) + p('M-82 -86Q0 -66 82 -86L80 -62Q0 -44 -80 -62Z', c) + risco('M-124 -66Q-100 -56 -84 -54M124 -66Q100 -56 84 -54', '#D9A441', 4, .8),
+        cowboy: () => p('M-164 -92C-120 -50 120 -50 164 -92C158 -56 104 -34 0 -34C-104 -34 -158 -56 -164 -92Z', '#8A5230') + p('M-74 -58C-82 -112 -68 -160 -40 -164C-20 -166 -12 -150 0 -150C12 -150 20 -166 40 -164C68 -160 82 -112 74 -58Q0 -40 -74 -58Z', '#B06D3E') + risco('M-46 -140C-54 -124 -56 -106 -56 -92', '#D79A63') + p('M-77 -80Q0 -58 77 -80L74 -58Q0 -38 -74 -58Z', '#5E3420') + `<path d="M0 -76l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1Z" fill="${OURO}"/>`,
+        chapeu: (c) => p('M-134 -58C-96 -80 96 -80 134 -58C104 -34 -104 -34 -134 -58Z', esc(c, .25)) + p('M-134 -60C-96 -82 96 -82 134 -60C100 -44 -100 -44 -134 -60Z', c) + p('M-76 -62C-82 -116 -70 -150 -46 -154C-24 -158 -14 -144 0 -142C14 -144 24 -158 46 -154C70 -150 82 -116 76 -62Q0 -44 -76 -62Z', c) + p('M30 -150C36 -156 42 -155 46 -154C70 -150 82 -116 76 -62Q58 -56 40 -54C54 -92 48 -126 30 -150Z', esc(c, .16)) + risco('M-56 -136C-62 -122 -63 -108 -62 -98', cla(c, .4)) + p('M-78 -86Q0 -66 78 -86L76 -62Q0 -44 -76 -62Z', esc(c, .55)),
+        festa: (c) => p('M-54 -104L-4 -216L56 -104Q2 -82 -54 -104Z', c) + p('M-4 -216L56 -104Q40 -96 22 -94Z', esc(c, .16)) + bola([[-14, -128, 8], [20, -118, 7], [4, -158, 7], [-28, -108, 5], [34, -140, 0]], '#fff') + `<circle cx="-4" cy="-216" r="15" fill="${OURO}"/>` + bola([[-54, -104, 9], [-32, -96, 9], [-8, -92, 9], [16, -92, 9], [38, -97, 9], [56, -104, 9]], '#FFF3D9'),
+        cartola: (c) => `<ellipse cx="0" cy="-60" rx="122" ry="22" fill="#150F28"/><ellipse cx="0" cy="-65" rx="122" ry="20" fill="#2D2448"/>` + p('M-70 -66L-80 -196Q0 -214 80 -196L70 -66Q0 -46 -70 -66Z', '#2D2448') + p('M36 -203Q60 -201 80 -196L70 -66Q52 -61 34 -59Z', '#1C1433') + risco('M-58 -180L-52 -110', '#5B4E86', 9) + p('M-74 -100Q0 -80 74 -100L70 -66Q0 -46 -70 -66Z', c),
+        lenco: (c) => p('M-104 40C-116 -84 -66 -140 0 -140C66 -140 116 -84 104 40C104 100 60 142 0 142C-60 142 -104 100 -104 40ZM0 -84C-46 -84 -68 -50 -68 -4C-68 56 -36 98 0 98C36 98 68 56 68 -4C68 -50 46 -84 0 -84Z', c).replace('<path', '<path fill-rule="evenodd"') + risco('M-72 -92C-46 -124 18 -132 58 -108', cla(c, .35), 10) + risco('M-60 106C-20 134 30 132 70 96', esc(c, .3)),
+        turbante: (c) => p('M-100 -40C-122 -128 -66 -174 0 -174C66 -174 122 -128 100 -40C74 -78 40 -92 0 -98C-40 -92 -74 -78 -100 -40Z', c) + risco('M-96 -58C-60 -112 -6 -138 74 -150M-100 -92C-70 -130 -30 -152 26 -166M98 -62C70 -100 40 -112 6 -118', esc(c, .26), 7) + risco('M-52 -146C-30 -160 -8 -164 10 -164', cla(c, .4), 7) + `<path d="M0 -122l12 13-12 13-12-13Z" fill="${OURO}" stroke="${esc(c, .4)}" stroke-width="3"/>`,
+        bandana: (c) => p('M92 -62L128 -88L124 -58L138 -34L94 -44Z', esc(c, .24)) + p('M-92 -38C-86 -76 -48 -90 0 -90C48 -90 86 -76 92 -38L93 -66C84 -104 46 -118 0 -118C-46 -118 -84 -104 -93 -66Z', c) + bola([[-62, -82, 5], [-32, -98, 5], [0, -104, 5], [32, -98, 5], [62, -82, 5]], '#fff'),
+        tiara: (c) => risco('M-91 -48C-90 -112 -50 -128 0 -128C50 -128 90 -112 91 -48', c, 15) + risco('M-70 -100C-50 -118 -26 -122 -4 -123', cla(c, .5), 5),
+        laco: (c) => `<g transform="translate(54 -112) rotate(18)">` + p('M0 0C-16 -30 -48 -34 -52 -18C-54 -4 -54 8 -50 20C-42 32 -16 24 0 0Z', c) + p('M0 0C16 -30 48 -34 52 -18C54 -4 54 8 50 20C42 32 16 24 0 0Z', c) + risco('M-40 -12L-20 -4M40 -12L20 -4', esc(c, .3), 6) + `<rect x="-12" y="-14" width="24" height="28" rx="9" fill="${esc(c, .22)}"/></g>`,
+        flor: (c) => `<g transform="translate(62 -88)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-20" rx="15" ry="18" fill="${c}" transform="rotate(${a})"/>`).join('')}<circle r="12" fill="${OURO}"/></g>`,
+        fone: (c) => risco('M-98 -14C-108 -132 108 -132 98 -14', '#E9E4F7', 15) + risco('M-70 -92C-50 -110 -24 -114 0 -114', '#fff', 5) + `<rect x="-116" y="-28" width="34" height="62" rx="17" fill="${c}"/><rect x="82" y="-28" width="34" height="62" rx="17" fill="${esc(c, .2)}"/>` + risco('M-106 -10V14', cla(c, .5), 6),
+        gato: (c) => risco('M-91 -44C-90 -110 -50 -126 0 -126C50 -126 90 -110 91 -44', esc(c, .3), 9) + [-1, 1].map((s) => `<g transform="translate(${s * 58} -108) rotate(${s * 18}) scale(${s} 1)"><path d="M-30 10C-24 -30 -4 -56 6 -62C20 -46 32 -16 32 14Z" fill="${c}" stroke="${c}" stroke-width="7" stroke-linejoin="round"/><path d="M-14 4C-10 -20 0 -36 6 -42C14 -30 18 -12 18 6Z" fill="#FFC9DC"/></g>`).join(''),
+        antenas: (c) => risco('M-91 -44C-90 -110 -50 -126 0 -126C50 -126 90 -110 91 -44', esc(c, .3), 9) + [-1, 1].map((s) => risco(`M${s * 34} -120C${s * 30} -146 ${s * 50} -152 ${s * 52} -178`, esc(c, .3), 7) + `<circle cx="${s * 52}" cy="-188" r="17" fill="${c}"/><circle cx="${s * 52 - 5}" cy="-194" r="5" fill="#fff" opacity=".8"/>`).join(''),
+        coroa: () => `<path d="M-62 -100L-76 -162L-38 -134L0 -180L38 -134L76 -162L62 -100Q0 -82 -62 -100Z" fill="${OURO}" stroke="${OURO}" stroke-width="7" stroke-linejoin="round"/>` + p('M-62 -112Q0 -94 62 -112L60 -98Q0 -80 -60 -98Z', '#D98A1E') + bola([[-74, -166, 8], [0, -184, 9], [74, -166, 8]], '#FFE9A8') + `<circle cx="0" cy="-122" r="9" fill="#F0304A"/><circle cx="-36" cy="-118" r="6" fill="#38BDF8"/><circle cx="36" cy="-118" r="6" fill="#38BDF8"/>`,
+      };
+      const ABA = { gorro: -60, bone: -60, bonetras: -62, chapeu: -62, boina: -66, palha: -64, cowboy: -58, cartola: -62, turbante: -66 };
+      const SOLTO = ['lenco', 'turbante', 'fone', 'bandana'];
+      /** Quanto o chapéu do jogo sobe para assentar sobre o que a pessoa já usa. */
+      const subida = (a) => ({ turbante: 34, lenco: 6 })[completa(a).topo] || 0;
+
+      // ------------------------------------------------------------------ rosto
+      const ROSTO = 'M0 -112C60 -112 90 -80 88 -26C87 10 84 38 68 66C54 92 28 104 0 104C-28 104 -54 92 -68 66C-84 38 -87 10 -88 -26C-90 -80 -60 -112 0 -112Z';
+      function olhoD(tipo, x, s, c, pele, estado) {
+        if (estado === 'fechado') return risco(`M${x - 13} 0Q${x} 11 ${x + 13} 0`, TINTA, 7);
+        if (estado === 'susto') return `<circle cx="${x}" cy="-2" r="20" fill="#fff"/><circle cx="${x}" cy="-2" r="9.500" fill="${c}"/><circle cx="${x}" cy="-2" r="5" fill="${TINTA}"/>`;
+        const brilho = (dx, dy, r) => `<circle cx="${x + dx}" cy="${dy}" r="${r}" fill="#fff"/>`;
+        const simples = `<ellipse cx="${x}" cy="0" rx="12" ry="15" fill="${TINTA}"/><ellipse cx="${x}" cy="1.500" rx="8.500" ry="11" fill="${c}"/><ellipse cx="${x}" cy="1" rx="4.600" ry="6.500" fill="${TINTA}"/>${brilho(-4, -5.500, 4)}`;
+        const branco = (d, r, y = 0) => `<path d="${d}" transform="translate(${x} 0) scale(${s} 1)" fill="#fff"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${(r * .52).toFixed(1)}" fill="${TINTA}"/>${brilho(-3.500, y - 4, 3)}`;
+        const linha = (d, w = 6) => `<path d="${d}" transform="translate(${x} 0) scale(${s} 1)" fill="none" stroke="${TINTA}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        return {
+          redondos: () => simples,
+          grandes: () => `<ellipse cx="${x}" cy="0" rx="18.500" ry="20" fill="#fff"/><circle cx="${x}" cy="1" r="12.500" fill="${c}"/><circle cx="${x}" cy="1" r="6.500" fill="${TINTA}"/>${brilho(-5, -5, 4.500)}` + linha('M-17 -10C-10 -22 10 -22 17 -10', 5),
+          amendoados: () => branco('M-20 3C-13 -13 10 -15 20 -4C13 13 -10 14 -20 3Z', 10) + linha('M-20 3C-13 -13 10 -15 20 -4'),
+          puxados: () => branco('M-20 3C-9 -9 9 -11 21 -5C12 9 -7 11 -20 3Z', 8.500, -.500) + linha('M-20 3C-9 -9 9 -11 22 -6'),
+          felizes: () => risco(`M${x - 14} 6Q${x} -16 ${x + 14} 6`, TINTA, 7.5),
+          piscada: () => s > 0 ? risco(`M${x - 14} 3Q${x} -9 ${x + 14} 3`, TINTA, 7.5) : simples,
+          cilios: () => simples + linha('M8 -13L15 -21M12 -7L21 -13M-11 -8C-6 -17 6 -17 12 -7', 5),
+          sono: () => simples + `<path d="M${x - 15} -1V-18H${x + 15}V-1Z" fill="${pele}"/>` + linha('M-14 -1H14', 6),
+          pontinhos: () => `<circle cx="${x}" cy="2" r="9" fill="${TINTA}"/><circle cx="${x}" cy="3" r="5.500" fill="${c}"/>${brilho(-3, -1, 2.600)}`,
+        }[tipo]();
+      }
+      const NARIZ = {
+        curvo: (v, c) => risco(`M${v - 3} 12Q${v - 10} 26 ${v + 3} 28`, c, 5.5),
+        arrebitado: (v, c) => risco(`M${v + 2} 4C${v + 1} 14 ${v - 14} 16 ${v - 12} 23Q${v - 8} 30 ${v + 6} 27`, c, 5.5),
+        pontinhos: (v, c) => `<circle cx="${v - 6}" cy="25" r="3.600" fill="${c}"/><circle cx="${v + 6}" cy="25" r="3.600" fill="${c}"/>`,
+        pequeno: (v, c) => risco(`M${v - 5} 26Q${v} 30 ${v + 5} 26`, c, 5.5),
+        redondo: (v, c, q) => `<ellipse cx="${v}" cy="22" rx="13" ry="11" fill="${q}"/>` + risco(`M${v - 11} 26Q${v} 38 ${v + 11} 26`, c, 5),
+        largo: (v, c) => risco(`M${v - 16} 22Q${v - 17} 31 ${v - 7} 29Q${v} 35 ${v + 7} 29Q${v + 17} 31 ${v + 16} 22`, c, 5),
+        pontudo: (v, c) => risco(`M${v + 1} -2L${v - 5} 24Q${v - 2} 29 ${v + 4} 27`, c, 5),
+        comprido: (v, c, q) => p(`M${v - 5} -6C${v - 6} 12 ${v - 14} 22 ${v - 10} 32C${v - 4} 39 ${v + 7} 38 ${v + 11} 30C${v + 10} 18 ${v + 4} 8 ${v + 5} -6Z`, q) + risco(`M${v - 10} 31Q${v} 41 ${v + 11} 30`, c, 5),
+        aquilino: (v, c) => risco(`M${v - 2} -6C${v - 16} 2 ${v - 17} 16 ${v - 12} 27Q${v - 4} 24 ${v + 4} 30`, c, 5.5),
+      };
+      const BOCA = {
+        sorriso: (v) => risco(`M${v - 24} 44Q${v} 68 ${v + 24} 44`, TINTA, 6.5),
+        sorrisao: (v) => `<path d="M${v - 28} 42Q${v} 52 ${v + 28} 42Q${v + 24} 76 ${v} 76Q${v - 24} 76 ${v - 28} 42Z" fill="#7A1E36" stroke="${TINTA}" stroke-width="5" stroke-linejoin="round"/><path d="M${v - 23} 45Q${v} 54 ${v + 23} 45L${v + 20} 54Q${v} 62 ${v - 20} 54Z" fill="#fff"/><ellipse cx="${v}" cy="70" rx="11" ry="5" fill="#FF7A8A"/>`,
+        lado: (v) => risco(`M${v - 16} 52Q${v + 8} 62 ${v + 24} 42`, TINTA, 6.5),
+        dentinhos: (v) => `<path d="M${v - 9} 53h18v13q0 3 -3 3h-3.500q-2.500 0 -2.500 -3q0 3 -2.500 3h-3.500q-3 0 -3 -3Z" fill="#fff" stroke="${TINTA}" stroke-width="2.600"/>` + risco(`M${v - 24} 46Q${v} 62 ${v + 24} 46`, TINTA, 6.5),
+        lingua: (v) => `<path d="M${v - 4} 54C${v - 5} 74 ${v + 17} 76 ${v + 17} 53Z" fill="#FF6F86" stroke="${TINTA}" stroke-width="4" stroke-linejoin="round"/>` + risco(`M${v + 6} 58V65`, '#D9455F', 3) + risco(`M${v - 24} 45Q${v} 66 ${v + 24} 45`, TINTA, 6.5),
+        surpresa: (v) => `<ellipse cx="${v}" cy="54" rx="11" ry="13" fill="#7A1E36" stroke="${TINTA}" stroke-width="5"/>`,
+        batom: (v) => `<path d="M${v - 25} 47C${v - 14} 38 ${v - 6} 38 ${v} 43C${v + 6} 38 ${v + 14} 38 ${v + 25} 47C${v + 14} 68 ${v - 14} 68 ${v - 25} 47Z" fill="#D9365A"/>` + risco(`M${v - 21} 48Q${v} 56 ${v + 21} 48`, '#8E1838', 4) + risco(`M${v - 7} 60h9`, '#fff', 3, .5),
+        triste: (v) => risco(`M${v - 20} 60Q${v} 42 ${v + 20} 60`, TINTA, 6.5),
+        reta: (v) => risco(`M${v - 16} 53Q${v} 50 ${v + 16} 53`, TINTA, 6.5),
+      };
+      const BARBAO = 'M-88 -8C-90 60 -62 124 0 124C62 124 90 60 88 -8C78 10 68 24 52 30C34 18 -34 18 -52 30C-68 24 -78 10 -88 -8Z';
+      const bigodeD = (v) => `M${v} 38C${v - 14} 22 ${v - 40} 28 ${v - 52} 48C${v - 36} 46 ${v - 16} 54 ${v} 44C${v + 16} 54 ${v + 36} 46 ${v + 52} 48C${v + 40} 28 ${v + 14} 22 ${v} 38Z`;
+      const BARBA = { // [embaixo da boca, por cima da boca]
+        nenhuma: () => ['', ''],
+        porfazer: (v, c) => [p('M-84 14C-78 62 -52 104 0 104C52 104 78 62 84 14C74 36 58 34 44 32C26 26 -26 26 -44 32C-58 34 -74 36 -84 14Z', c, .24), ''],
+        fino: (v, c) => ['', risco(`M${v - 4} 38Q${v - 16} 36 ${v - 27} 44M${v + 4} 38Q${v + 16} 36 ${v + 27} 44`, c, 7)],
+        mosca: (v, c) => [p(`M${v - 11} 74H${v + 11}Q${v + 10} 98 ${v} 100Q${v - 10} 98 ${v - 11} 74Z`, c), ''],
+        circulo: (v, c) => [`<path fill-rule="evenodd" d="M${v - 38} 52C${v - 38} 28 ${v - 18} 28 ${v} 33C${v + 18} 28 ${v + 38} 28 ${v + 38} 52C${v + 40} 88 ${v + 22} 108 ${v} 108C${v - 22} 108 ${v - 40} 88 ${v - 38} 52ZM${v - 26} 50C${v - 24} 72 ${v - 12} 78 ${v} 78C${v + 12} 78 ${v + 24} 72 ${v + 26} 50C${v + 18} 42 ${v - 18} 42 ${v - 26} 50Z" fill="${c}"/>`, ''],
+        bigode: (v, c) => ['', p(bigodeD(v), c)],
+        bigodao: (v, c) => ['', p(`M${v} 38C${v - 16} 24 ${v - 36} 30 ${v - 48} 42C${v - 58} 50 ${v - 72} 44 ${v - 68} 32C${v - 82} 40 ${v - 74} 60 ${v - 54} 58C${v - 34} 58 ${v - 14} 56 ${v} 46C${v + 14} 56 ${v + 34} 58 ${v + 54} 58C${v + 74} 60 ${v + 82} 40 ${v + 68} 32C${v + 72} 44 ${v + 58} 50 ${v + 48} 42C${v + 36} 30 ${v + 16} 24 ${v} 38Z`, c)],
+        cavanhaque: (v, c) => [p(`M${v - 34} 46C${v - 36} 28 ${v - 16} 30 ${v} 34C${v + 16} 30 ${v + 36} 28 ${v + 34} 46C${v + 40} 84 ${v + 24} 118 ${v} 118C${v - 24} 118 ${v - 40} 84 ${v - 34} 46Z`, c), ''],
+        costeletas: (v, c) => [p('M-89 -20C-90 20 -80 56 -58 78C-46 74 -46 52 -56 40C-68 28 -74 6 -76 -20ZM89 -20C90 20 80 56 58 78C46 74 46 52 56 40C68 28 74 6 76 -20Z', c), ''],
+        curta: (v, c, e) => [p('M-88 -6C-88 52 -60 110 0 110C60 110 88 52 88 -6C80 14 70 28 54 34C36 24 -36 24 -54 34C-70 28 -80 14 -88 -6Z', c) + p('M0 110C60 110 88 52 88 -6C85 2 81 9 77 15C76 64 46 98 0 110Z', e, .6), ''],
+        cheia: (v, c, e) => [p(BARBAO, c) + p('M0 124C62 124 90 60 88 -8C84 0 80 8 74 14C74 70 48 106 0 124Z', e, .7), ''],
+        longa: (v, c, e, l) => [p('M-88 -8C-94 54 -80 104 -44 140C-30 158 -12 176 0 182C12 176 30 158 44 140C80 104 94 54 88 -8C78 10 68 24 52 30C34 18 -34 18 -52 30C-68 24 -78 10 -88 -8Z', c) + p('M0 182C12 176 30 158 44 140C80 104 94 54 88 -8C84 0 80 8 74 14C78 80 48 130 0 182Z', e, .7) + risco('M-40 90C-34 116 -22 138 -10 152M28 96C24 118 16 134 8 146', l, 6, .5), ''],
+      };
+      function oculosD(tipo, a, b, c) { // a e b: o meio de cada olho
+        const br = (x) => risco(`M${x - 14} -12q4 -8 12 -9`, '#fff', 5, .8), ponte = (r, y = -4) => risco(`M${a + r} ${y}Q${(a + b) / 2} ${y - 8} ${b - r} ${y}`, c, 7), haste = (r, y = -6) => risco(`M${a - r} ${y}L-86 ${y - 4}M${b + r} ${y}L86 ${y - 4}`, c, 6);
+        const par = (f) => f(a, 1) + f(b, -1), vidro = 'fill="#fff" fill-opacity=".16"';
+        return {
+          nenhum: () => '',
+          redondo: () => haste(26) + ponte(26) + par((x) => `<circle cx="${x}" cy="0" r="26" ${vidro} stroke="${c}" stroke-width="7"/>${br(x)}`),
+          quadrado: () => haste(27) + ponte(27) + par((x) => `<rect x="${x - 27}" y="-22" width="54" height="44" rx="11" ${vidro} stroke="${c}" stroke-width="8"/>${br(x)}`),
+          gatinho: () => ponte(24, -6) + par((x, s) => `<path d="M-33 -27C-14 -20 10 -21 25 -14C29 6 18 23 -4 23C-23 23 -31 6 -33 -27Z" transform="translate(${x} 0) scale(${s} 1)" ${vidro} stroke="${c}" stroke-width="8" stroke-linejoin="round"/>${br(x + 2)}`),
+          fino: () => haste(25) + ponte(25) + par((x) => `<rect x="${x - 25}" y="-15" width="50" height="31" rx="14" ${vidro} stroke="${c}" stroke-width="4"/>${br(x)}`),
+          monoculo: () => `<circle cx="${b}" cy="0" r="28" ${vidro} stroke="${c}" stroke-width="7"/>${br(b)}` + risco(`M${b + 24} 16C${b + 40} 40 ${b + 38} 70 ${b + 26} 92`, c, 4),
+          tapaolho: () => risco(`M-86 -58L${b - 20} -20M${b + 22} -22L86 -44`, '#1B1430', 7) + `<path d="M${b - 26} -22Q${b} -30 ${b + 27} -22C${b + 28} 8 ${b + 14} 26 ${b} 26C${b - 14} 26 ${b - 27} 8 ${b - 26} -22Z" fill="#1B1430"/>` + risco(`M${b - 14} -10Q${b - 4} -16 ${b + 6} -15`, '#fff', 4, .3),
+          meia: () => haste(27, -12) + ponte(24, -12) + par((x) => `<path d="M${x - 26} -14V-4A26 25 0 0 0 ${x + 26} -4V-14Z" ${vidro}/>` + risco(`M${x - 27} -15H${x + 27}`, c, 10) + `<path d="M${x - 26} -8A26 27 0 0 0 ${x + 26} -8" fill="none" stroke="${c}" stroke-width="2.600" opacity=".7"/>`),
+          escuro: () => haste(28, -10) + ponte(24, -10) + par((x) => `<path d="M${x - 29} -19H${x + 29}C${x + 30} 12 ${x + 16} 24 ${x} 24C${x - 16} 24 ${x - 30} 12 ${x - 29} -19Z" fill="#1B1430" stroke="${c}" stroke-width="6" stroke-linejoin="round"/>` + risco(`M${x - 16} -8L${x - 4} 8M${x - 2} -9L${x + 6} 2`, '#fff', 5, .4)),
+          aviador: () => haste(28, -12) + risco(`M${a + 22} -14H${b - 22}M${a + 24} -4Q${(a + b) / 2} -12 ${b - 24} -4`, c, 5) + par((x, s) => `<path d="M-28 -16C-10 -20 12 -19 26 -13C29 10 16 30 -6 27C-24 24 -31 4 -28 -16Z" transform="translate(${x} 0) scale(${s} 1)" fill="#4B3A86" fill-opacity=".86" stroke="${c}" stroke-width="5"/>` + risco(`M${x - 14} -6L${x - 5} 9`, '#fff', 5, .45)),
+          coracao: () => haste(28, -10) + ponte(22, -6) + par((x) => `<path d="M${x} 26C${x - 36} 4 ${x - 34} -24 ${x - 15} -24C${x - 6} -24 ${x} -17 ${x} -11C${x} -17 ${x + 6} -24 ${x + 15} -24C${x + 34} -24 ${x + 36} 4 ${x} 26Z" fill="${c}" fill-opacity=".5" stroke="${c}" stroke-width="7" stroke-linejoin="round"/>` + risco(`M${x - 17} -10Q${x - 15} -15 ${x - 10} -15`, '#fff', 5, .8)),
+        }[tipo]();
+      }
+      function brincoD(tipo, c) {
+        const aro = (x, y, r, w = 6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`, um = (s) => { const x = s * 92, ponto = `<circle cx="${x}" cy="30" r="5" fill="${c}"/>`; return { bolinha: `<circle cx="${x}" cy="32" r="9" fill="${c}"/><circle cx="${x - 3}" cy="29" r="3" fill="#fff" opacity=".8"/>`, argola: aro(x, 42, 12), argolao: aro(x, 54, 24),
+          gota: ponto + `<path d="M${x} 36C${x + 12} 54 ${x + 11} 68 ${x} 68C${x - 11} 68 ${x - 12} 54 ${x} 36Z" fill="${c}"/><path d="M${x - 5} 56q0 6 4 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`, perola: ponto + `<circle cx="${x}" cy="46" r="11" fill="#FBF6FF"/><circle cx="${x}" cy="46" r="11" fill="none" stroke="#CFC5E4" stroke-width="2.500"/><circle cx="${x - 4}" cy="42" r="3.500" fill="#fff"/>`,
+          estrela: `<path d="M${x} 28l5 11 12 1.500-9 8 2.500 12-10.500-6-10.500 6 2.500-12-9-8 12-1.500Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`, alargador: `<circle cx="${x}" cy="28" r="11" fill="${esc(c, .55)}"/>` + aro(x, 28, 11, 5.500), pena: ponto + `<path d="M${x} 36C${x + 14} 52 ${x + 12} 80 ${x} 94C${x - 12} 80 ${x - 14} 52 ${x} 36Z" fill="${c}"/>` + risco(`M${x} 44V88`, esc(c, .4), 3) }[tipo]; };
+        return tipo === 'nenhum' ? '' : tipo === 'umlado' ? aro(-92, 42, 12) : um(-1) + um(1);
+      }
+      const SOBR = { normal: (s, x, c) => [`M${x - 14} -27Q${x} -37 ${x + 14} -27`, c, 7], grossa: (s, x, c) => [`M${x - 15} -28Q${x} -37 ${x + 15} -28`, c, 13], fina: (s, x, c) => [`M${x - 15} -27Q${x} -39 ${x + 15} -27`, c, 4], arqueada: (s, x, c) => [`M${x - s * 15} -25Q${x + s * 6} -48 ${x + s * 17} -28`, c, 7], reta: (s, x, c) => [`M${x - 15} -30H${x + 15}`, c, 8], brava: (s, x, c) => [`M${x - s * 16} -22Q${x} -28 ${x + s * 15} -36`, c, 8], preocupada: (s, x, c) => [`M${x - s * 15} -38Q${x} -34 ${x + s * 16} -24`, c, 7] };
+
+      /** A cabeça. ox: distância dos olhos ao meio; olho: 'fechado' | 'susto'; boca: 'o' | 'reta'; limpa: só o disfarce, para o zíper. */
+      function cabeca(av, { ox = 33, olho = '', boca = '', vira = 6, limpa = false, chapeu = false } = {}) {
+        const a = completa(av), pele = corDe('pele', a.pele), p2 = esc(pele, .2), v = limpa ? 0 : vira, cab = corDe('corCabelo', a.corCabelo), ce = esc(cab, .3), cl = cla(cab, .28), escura = ['p7', 'p8', 'p9', 'p10'].includes(a.pele);
+        const acess = chapeu && !SOLTO.includes(a.topo) ? 'nada' : a.topo, lenco = acess === 'lenco', corA = corDe('corTopo', a.corTopo), corte = lenco ? null : Math.max(chapeu ? -74 : -999, ABA[acess] || -999);
+        let [tras, frente] = lenco ? ['', ''] : CABELOS[a.cabelo](cab, ce, cl);
+        if (corte > -999 && !lenco) { const id = `av${-corte}`, k = `<clipPath id="${id}"><rect x="-240" y="${corte}" width="480" height="480"/></clipPath>`; tras = tras && `${k}<g clip-path="url(#${id})">${tras}</g>`; frente = frente && !['careca', 'calvo'].includes(a.cabelo) ? `${k}<g clip-path="url(#${id})">${frente}</g>` : ''; }
+        const X = (s) => s * ox + v, sombraN = esc(pele, .42), barbaC = a.barba === 'porfazer' ? esc(cab, .1) : cab, [b0, b1] = BARBA[a.barba](v, barbaC, ce, cl), barbudo = ['curta', 'cheia', 'longa', 'cavanhaque'].includes(a.barba);
+        const sobr = ['branco', 'platinado', 'grisalho'].includes(a.corCabelo) ? esc(cab, .45) : esc(cab, .22), sob = a.sobrancelha === 'sem' ? '' : [-1, 1].map((s) => { const [d, c, w] = SOBR[a.sobrancelha](s, X(s), sobr); return olho === 'susto' ? `<g transform="translate(0 -8)">${risco(d, c, w)}</g>` : risco(d, c, w); }).join('');
+        const bocaD = limpa ? '' : boca === 'o' ? `<ellipse cx="${v}" cy="56" rx="11" ry="14" fill="${barbudo ? '#5A1428' : TINTA}"/>` : barbudo && !['sorrisao', 'lingua', 'surpresa', 'batom'].includes(a.boca) ? (['reta', 'triste'].includes(a.boca) || boca === 'reta' ? risco(`M${v - 14} 53H${v + 14}`, '#fff', 7) : `<path d="M${v - 24} 43Q${v} 72 ${v + 24} 43Q${v} 52 ${v - 24} 43Z" fill="#fff" stroke="#3A1420" stroke-width="4" stroke-linejoin="round"/>`) : boca === 'reta' ? BOCA.reta(v) : a.boca === 'sorriso' && ['p8', 'p9', 'p10'].includes(a.pele) ? `<path d="M${v - 25} 43Q${v} 72 ${v + 25} 43Q${v} 54 ${v - 25} 43Z" fill="#fff" stroke="${TINTA}" stroke-width="4.500" stroke-linejoin="round"/>` : BOCA[a.boca](v);
+        const det = { nenhuma: '', curativo: `<g transform="translate(${v + 52} 24) rotate(-24)"><rect x="-21" y="-8.500" width="42" height="17" rx="8" fill="#F7C9A0" stroke="${esc(pele, .34)}" stroke-width="2"/><rect x="-8" y="-8.500" width="16" height="17" fill="#E9A877"/><circle cx="-3" cy="-3" r="1.500" fill="#B06D3E"/><circle cx="3" cy="3" r="1.500" fill="#B06D3E"/></g>`, sardas: [[-60, 14], [-48, 20], [-56, 26], [50, 14], [62, 20], [54, 26]].map(([x, y]) => `<circle cx="${x + v}" cy="${y}" r="3.200" fill="${esc(pele, .34)}"/>`).join(''), pinta: `<circle cx="${v + 34}" cy="40" r="5" fill="${esc(pele, .62)}"/>`, rugas: risco(`M${v - 66} 6l-9 -5M${v - 66} 15l-10 3M${v + 66} 6l9 -5M${v + 66} 15l10 3`, esc(pele, .3), 4), cicatriz: risco(`M${v + 46} -40L${v + 58} 22M${v + 44} -14l16 -4M${v + 48} 4l16 -4`, esc(pele, .36), 4.5), coradas: '' }[a.marcas];
+        const cora = a.marcas === 'coradas' ? .72 : escura ? .3 : .42, orelha = lenco ? '' : p('M-84 -14C-104 -22 -108 14 -90 26C-82 30 -78 24 -78 16Z', p2) + p('M84 -14C104 -22 108 14 90 26C82 30 78 24 78 16Z', p2);
+        const acD = CHAPEUS[acess](corA);
+        return `<g>${tras}${orelha}${lenco ? '' : brincoD(a.brincos, corDe('corBrinco', a.corBrinco))}${p(ROSTO, pele)}${p('M0 104C28 104 54 92 68 66C84 38 87 10 88 -26C88 -56 80 -78 68 -92C74 -36 72 54 0 104Z', p2, .7)}${b0}
+          <ellipse cx="${v - 54}" cy="28" rx="${a.marcas === 'coradas' ? 15 : 13}" ry="${a.marcas === 'coradas' ? 10 : 8}" fill="#FF6B6B" opacity="${cora}"/><ellipse cx="${v + 54}" cy="28" rx="${a.marcas === 'coradas' ? 15 : 13}" ry="${a.marcas === 'coradas' ? 10 : 8}" fill="#FF6B6B" opacity="${cora}"/>${det}
+          ${lenco ? acD : ''}${limpa ? '' : NARIZ[a.nariz](v, sombraN, p2)}${olhoD(a.olhos, X(-1), -1, corDe('corOlhos', a.corOlhos), pele, olho)}${olhoD(a.olhos, X(1), 1, corDe('corOlhos', a.corOlhos), pele, olho)}${sob}
+          ${bocaD}${limpa ? '' : b1}${frente}${oculosD(a.oculos, X(-1), X(1), corDe('corOculos', a.corOculos))}${lenco ? '' : acD}</g>`;
+      }
+
+      // ------------------------------------------------------------------ o corpo: pés no zero, uns 98 de altura. Cada roupa dá as três partes.
+      const roupas = {
+        /** A roupa comum, a da Igoteca: moletom da cor da pessoa, calça jeans e tênis. */
+        casa: (av) => { const a = completa(av), c = corDe('cor', a.cor), s = esc(c, .2), l = cla(c, .3), pele = corDe('pele', a.pele); return {
+          tronco: `<path d="M-18 -17C-21 -40 -17 -52 0 -52C17 -52 21 -40 18 -17Q0 -11 -18 -17Z" fill="${c}"/><path d="M4 -52C18 -51 21 -40 18 -17Q12 -15 6 -14C12 -30 12 -42 4 -52Z" fill="${s}"/><path d="M-10 -28H10L12.500 -18Q0 -14 -12.500 -18Z" fill="${s}" opacity=".75"/><path d="M-13 -46C-15 -40 -15 -34 -14.500 -28" stroke="${l}" stroke-width="2.600" fill="none" stroke-linecap="round" opacity=".7"/><path d="M-13.500 -50C-10 -42 10 -42 13.500 -50C11 -56 -11 -56 -13.500 -50Z" fill="${esc(c, .32)}"/><path d="M-4 -44.500V-37M4 -44.500V-36" stroke="#FFF6E2" stroke-width="1.900" stroke-linecap="round"/>`,
+          braco: `<path d="M0 0L0 13.500" stroke="${esc(c, .1)}" stroke-width="10.500" stroke-linecap="round"/><path d="M-4.600 13.500h9.200" stroke="${s}" stroke-width="3.600" stroke-linecap="round"/><circle cy="19" r="5" fill="${pele}"/>`,
+          perna: '<path d="M0 0V11" stroke="#3B4A86" stroke-width="11.500" stroke-linecap="round"/><path d="M-6 13C-6 9 6 9 6.500 13C11 14 12 18 11 20H-6.500Z" fill="#FFF8EA"/><path d="M-6.500 18H11.200L11 20.500H-6.500Z" fill="#B9AEDD"/><path d="M0 13.500l4 1.500" stroke="#B9AEDD" stroke-width="1.600" stroke-linecap="round"/>' }; },
+      };
+      const veste = (av, roupa) => (typeof roupa === 'function' ? roupa : roupas[roupa] || roupas.casa)(completa(av));
+      /** O avatar inteiro em pé, sem a moldura do SVG: pés em (0, 0). */
+      function corpo(av, { roupa = 'casa', bracoE = 12, bracoD = -12, ...o } = {}) { const r = veste(av, roupa); return `<g><g transform="translate(-14 -45) rotate(${bracoE})">${r.braco}</g><g transform="translate(-7 -20)">${r.perna}</g><g transform="translate(7 -20)">${r.perna}</g>${r.tronco}<g transform="translate(0 -72) scale(${K})">${cabeca(av, o)}</g><g transform="translate(15 -45) rotate(${bracoD})">${r.braco}</g></g>`; }
+      /** corte: 'corpo' (inteiro), 'rosto' (quadrado, para bolinhas pequenas) ou um pedaço ("x y largura altura", como em `partes`). */
+      function desenha(av, { roupa = 'casa', corte = 'corpo', ...o } = {}) {
+        if (corte === 'rosto') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-31 -109 64 64">${corpo(av, { roupa, ...o })}</svg>`;
+        if (corte !== 'corpo') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${corte}">${corpo(av, { roupa, ...o })}</svg>`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-42 -124 84 130"><ellipse cx="1" cy="1" rx="24" ry="4" fill="#150F33" opacity=".22"/>${corpo(av, { roupa, ...o })}</svg>`;
+      }
+      /** Um avatar sorteado: `sorte` é uma função de 0 a 1. As partes com `raro` saem vazias nessa proporção das vezes. */
+      function sorteia(sorte) { return Object.fromEntries(partes.map((q) => { const vazia = q.raro ? q.opcoes[0] : null, cheias = q.opcoes.filter((o) => o !== vazia); const r = sorte(), s = sorte(); const comuns = cheias.filter((o) => !(q.pouco || []).includes(o.id)), l = q.pouco && r > .08 ? comuns : cheias; return [q.id, vazia && r < q.raro ? vazia.id : l[Math.floor(s * l.length)].id]; })); }
+
+      /** Doze combinações prontas, para começar de alguma ou preencher uma demonstração. */
+      const prontos = [
+        { pele: 'p6', cabelo: 'cacheado', cor: 'vermelho' }, { pele: 'p2', cabelo: 'coque', olhos: 'puxados', cor: 'azul' }, { pele: 'p3', cabelo: 'curto', corCabelo: 'ruivo', barba: 'cheia', cor: 'amarelo' },
+        { pele: 'p3', cabelo: 'franja', oculos: 'redondo', cor: 'turquesa' }, { pele: 'p5', cabelo: 'moicano', corCabelo: 'roxo', brincos: 'argola', cor: 'rosa' }, { pele: 'p2', cabelo: 'coque', corCabelo: 'branco', oculos: 'redondo', corOculos: 'vermelho', marcas: 'rugas', corOlhos: 'azul', cor: 'branco' },
+        { pele: 'p8', cabelo: 'trancas', cor: 'verde' }, { pele: 'p3', cabelo: 'topete', corCabelo: 'loiro', corOlhos: 'verde', cor: 'laranja' }, { pele: 'p5', topo: 'lenco', corTopo: 'roxo', olhos: 'cilios', cor: 'roxo' },
+        { pele: 'p2', cabelo: 'calvo', barba: 'bigode', nariz: 'redondo', cor: 'marinho' }, { pele: 'p1', cabelo: 'rabo', corCabelo: 'ruivo', marcas: 'sardas', corOlhos: 'verde', cor: 'azul-claro' }, { pele: 'p9', cabelo: 'dreads', topo: 'gorro', corTopo: 'laranja', boca: 'sorrisao', cor: 'vinho' },
+      ].map(completa);
+      const api = { partes, prontos, desenha, corpo, cabeca, completa, sorteia, roupas, subida, K, ROSTO, corDe };
+      if (typeof module !== 'undefined' && module.exports) module.exports = api;
+      else root.AvatarPecas = api;
+    })(typeof window !== 'undefined' ? window : globalThis);
+    return module.exports;
+  })({ exports: {} });
+
+  const { partes: PARTES } = PECAS;
+  const BUSTO = '-42 -121 84 84'; // a miniatura do cabelo e do que vai na cabeça: cabe a cartola inteira
+  const ONDE = 'igoteca:avatar';
+
+  // ---------------------------------------------------------------- o formato
+
+  const CHAVE = /^[a-z][a-zA-Z]{0,19}$/;
+  const VALOR = /^[a-z0-9-]{1,20}$/;
+
+  /**
+   * O que chega de outro celular pode ter peça que este ainda não conhece (a página dele é mais nova): ela passa, e só
+   * o desenho a troca. Assim todos os celulares guardam o mesmo. O teto é folgado: só barra lixo.
+   */
+  function limpa(a) {
+    const r = {};
+    if (!a || typeof a !== 'object') return r;
+    for (const k of Object.keys(a).sort().slice(0, 40)) if (CHAVE.test(k) && typeof a[k] === 'string' && VALOR.test(a[k])) r[k] = a[k];
+    return r;
+  }
+
+  function completa(a) {
+    const r = {};
+    for (const p of PARTES) r[p.id] = a && p.opcoes.some((o) => o.id === a[p.id]) ? a[p.id] : p.opcoes[0].id;
+    return r;
+  }
+
+  /** A opção de não ter aquilo: a primeira, nas partes que nem todo mundo usa. */
+  const nada = (p) => (p.raro ? p.opcoes[0] : null);
+
+  const igual = (a, b) => JSON.stringify(completa(a)) === JSON.stringify(completa(b));
+
+  /** Número entre 0 e 1, sempre o mesmo para a mesma semente. */
+  function dado(semente) {
+    let n = 2166136261;
+    for (let i = 0; i < semente.length; i++) n = Math.imul(n ^ semente.charCodeAt(i), 16777619);
+    return () => {
+      n = (n + 0x6d2b79f5) | 0;
+      let t = Math.imul(n ^ (n >>> 15), 1 | n);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function sorteia(semente) {
+    const r = semente == null ? Math.random : dado(String(semente));
+    const a = {};
+    for (const p of PARTES) {
+      // Barba, óculos e chapéu em todo mundo deixariam a turma igual: quase sempre, nada. E cara feia, só de vez em quando.
+      const vazio = nada(p);
+      const cheias = p.opcoes.filter((o) => o !== vazio);
+      const comuns = cheias.filter((o) => !(p.pouco || []).includes(o.id));
+      const lista = r() < 0.88 ? comuns : cheias;
+      const qual = lista[Math.floor(r() * lista.length)].id;
+      a[p.id] = vazio && r() < p.raro ? vazio.id : qual;
+    }
+    return a;
+  }
+
+  // ---------------------------------------------------------------- guardado no celular
+
+  let memoria = null; // aba anônima com o armazenamento bloqueado: vale enquanto a página estiver aberta
+  const ouvintes = new Set();
+  const avisa = () => ouvintes.forEach((fn) => fn());
+
+  function le() {
+    try {
+      const g = JSON.parse(localStorage.getItem(ONDE));
+      if (g && g.a && typeof g.a === 'object') return { a: limpa(g.a), em: Number(g.em) || 0, escolhido: !!g.escolhido };
+    } catch { /* sem acesso, ou estragado: sorteia outro */ }
+    return memoria;
+  }
+
+  function poe(g) {
+    memoria = g;
+    try { localStorage.setItem(ONDE, JSON.stringify(g)); } catch { /* fica só na memória */ }
+    return g;
+  }
+
+  const guardado = () => le() || poe({ a: sorteia(), em: 0, escolhido: false });
+  const meu = () => completa(guardado().a);
+
+  function guarda(a) {
+    // O que ficou guardado e esta página não conhece continua lá: a pessoa pode ter montado com uma página mais nova.
+    poe({ a: { ...guardado().a, ...limpa(a) }, em: Date.now(), escolhido: true });
+    avisa();
+  }
+
+  if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === ONDE) avisa(); });
+
+  // ---------------------------------------------------------------- desenho
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function desenha(a, { nome = '', ...como } = {}) {
+    const svg = PECAS.desenha(completa(a), como);
+    const papel = nome ? `role="img" aria-label="${esc(nome)}"` : 'aria-hidden="true"';
+    return svg.replace('<svg ', `<svg ${papel} `);
+  }
+
+  // ---------------------------------------------------------------- a folha de montar
+
+  const CSS = `
+:host { all: initial; }
+* { box-sizing: border-box; }
+h2, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid #2433B8; outline-offset: 2px; }
+dialog {
+  width: 100%; max-width: 560px; height: min(96dvh, 860px); max-height: none; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; overflow: hidden;
+  font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.4; color: #1D1A16; background: #F3ECDD; box-shadow: 0 -20px 60px -10px rgba(20, 12, 4, .55);
+}
+dialog::backdrop { background: rgba(20, 12, 4, .6); }
+dialog[open] { animation: sobe .34s cubic-bezier(.2, .9, .25, 1); }
+@keyframes sobe { from { transform: translateY(60%); opacity: 0; } }
+@media (min-width: 620px) { dialog { margin: auto; border-radius: 24px; } }
+.tudo { display: flex; flex-direction: column; height: 100%; }
+
+.palco { flex: 0 1 300px; min-height: 150px; position: relative; display: flex; justify-content: center; overflow: hidden; background: var(--fundo, #C8442B); transition: background .25s; }
+.palco::before { content: ''; position: absolute; left: 50%; bottom: -58%; width: 150%; aspect-ratio: 2.4; transform: translateX(-50%); border-radius: 50%; background: rgba(255, 250, 238, .2); }
+.palco svg { position: relative; height: 100%; width: auto; max-width: 100%; padding: 14px 0 8px; }
+.palco .pulo { animation: pulo .28s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes pulo { from { transform: scale(.95) translateY(5px); } }
+.titulo { position: absolute; z-index: 1; left: 20px; top: 18px; max-width: 5.6em; font-family: 'Fraunces', Georgia, serif; font-weight: 800; font-size: 26px; line-height: 1.02; letter-spacing: -.02em; color: var(--letra, #FFFAEE); }
+.canto { position: absolute; z-index: 1; right: 14px; top: 14px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 250, 238, .9); font-size: 26px; line-height: 1; }
+.dado { position: absolute; z-index: 1; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 11px; border: 0; border-radius: 999px; background: rgba(255, 250, 238, .9); font-weight: 700; font-size: 15px; }
+.dado:active, .canto:active { background: #fff; }
+.dado svg { width: 24px; height: 24px; padding: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.abas { flex: none; display: flex; gap: 2px; padding: 10px 10px 8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1.5px solid #DCD1BA; }
+.abas::-webkit-scrollbar { display: none; }
+.abas button { flex: none; width: 62px; padding: 4px 0 5px; border: 0; border-radius: 14px; background: none; font-weight: 700; font-size: 13px; line-height: 1.2; color: #5E564A; }
+.abas i { display: block; width: 44px; height: 44px; margin: 0 auto 4px; border: 2px solid #DCD1BA; border-radius: 50%; overflow: hidden; background: var(--c, #FBF7EE); }
+.abas svg { display: block; width: 100%; height: 100%; }
+.abas button[aria-selected="true"] { color: #1D1A16; }
+.abas button[aria-selected="true"] i { border-color: #1D1A16; box-shadow: 0 0 0 2px #1D1A16; }
+
+.painel { flex: 1 1 0; min-height: 0; padding: 12px 16px 16px; overflow: hidden auto; overscroll-behavior: contain; }
+.cores { display: flex; gap: 10px; margin: 0 -16px 12px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
+.cores::-webkit-scrollbar { display: none; }
+.cores button { flex: none; width: 44px; height: 44px; padding: 0; border: 3px solid #F3ECDD; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px #CBBE9F; }
+.cores button[aria-checked="true"] { box-shadow: 0 0 0 3px #1D1A16; }
+.cores button:disabled { opacity: .3; cursor: default; }
+.cores.todas { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 14px 10px; justify-items: center; margin: 4px 0 0; padding: 3px; overflow: visible; }
+.cores.todas button { width: 58px; height: 58px; }
+h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #5E564A; }
+.grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grade button { min-width: 0; padding: 0 0 6px; border: 2px solid #DCD1BA; border-radius: 16px; background: #FBF7EE; overflow: hidden; font-weight: 600; font-size: 13px; line-height: 1.15; }
+.grade button[aria-checked="true"] { border-color: #1D1A16; box-shadow: 0 0 0 1.5px #1D1A16; font-weight: 800; }
+.grade svg { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 5px; }
+.grade span { display: block; padding: 0 2px; }
+
+.pe { flex: none; padding: 10px 16px max(14px, env(safe-area-inset-bottom)); border-top: 1.5px solid #DCD1BA; }
+.pronto { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: #1D1A16; color: #FBF7EE; font-weight: 700; font-size: 17px; }
+.pronto:active { transform: scale(.98); }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  dialog { max-width: 860px; height: 100dvh; margin: 0 auto; border-radius: 0; }
+  .tudo { display: grid; grid-template: "palco abas" max-content "palco painel" minmax(0, 1fr) "palco pe" max-content / minmax(0, 2fr) minmax(0, 3fr); }
+  .palco { grid-area: palco; } .abas { grid-area: abas; } .painel { grid-area: painel; } .pe { grid-area: pe; padding-top: 8px; padding-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after, *::backdrop { animation: none !important; transition: none !important; } }
+`;
+  const DADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/></svg>';
+
+  /** As abas: uma por parte. As cores de uma peça ficam em cima dela, e o que anda junto (a sobrancelha), embaixo. */
+  const comigo = (c, p) => [].concat(c.junto || []).includes(p.id);
+  const ABAS = PARTES.filter((p) => !p.junto).map((p) => ({
+    id: p.id,
+    nome: p.aba || p.nome,
+    principal: p,
+    partes: [...PARTES.filter((c) => c.tipo === 'cor' && comigo(c, p)), p, ...PARTES.filter((c) => c.tipo !== 'cor' && comigo(c, p))],
+  }));
+
+  let raiz = null;
+  let folha = null;
+  let agora = null; // o que está sendo montado: { a, aba, resolve }
+
+  function monta() {
+    if (raiz) return;
+    const host = document.createElement('div');
+    host.id = 'igoteca-avatar';
+    raiz = host.attachShadow({ mode: 'open' });
+    raiz.innerHTML = `<style>${CSS}</style><dialog aria-labelledby="titulo"></dialog>`;
+    folha = raiz.querySelector('dialog');
+    folha.addEventListener('click', toque);
+    folha.addEventListener('keydown', setas);
+    folha.addEventListener('close', () => {
+      const { resolve } = agora || {};
+      agora = null;
+      folha.innerHTML = '';
+      if (resolve) resolve(folha.returnValue === 'guardou');
+    });
+    document.documentElement.appendChild(host);
+  }
+
+  const fundo = (a) => {
+    const p = PARTES.find((x) => x.id === 'cor');
+    const o = p && p.opcoes.find((x) => x.id === a.cor);
+    return o ? o.cor : '#C8442B';
+  };
+  /** Letra clara ou escura, a que se lê melhor em cima da cor. */
+  const letra = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return r * 0.3 + g * 0.59 + b * 0.11 > 150 ? '#1D1A16' : '#FFFAEE';
+  };
+
+  function opcoes(p, aba) {
+    const { a } = agora;
+    const marca = (o) => `role="radio" aria-checked="${a[p.id] === o.id}" ${a[p.id] === o.id ? '' : 'tabindex="-1"'} data-parte="${p.id}" data-id="${o.id}"`;
+    const titulo = p.tipo !== 'cor' && p !== aba.principal ? `<h3>${esc(p.nome)}</h3>` : '';
+    if (p.tipo === 'cor') {
+      // Cor do boné sem boné: fica no lugar, apagada, para as opções de baixo não pularem quando ele chega.
+      const vazio = nada(aba.principal);
+      const apagada = vazio && vazio.id === a[aba.principal.id] ? 'disabled' : '';
+      return `<div class="cores ${p === aba.principal ? 'todas' : ''}" role="radiogroup" aria-label="${esc(p.nome)}">${p.opcoes.map((o) => `<button type="button" ${marca(o)} ${apagada} style="--c:${o.cor}" aria-label="${esc(o.nome)}"></button>`).join('')}</div>`;
+    }
+    return `${titulo}<div class="grade" role="radiogroup" aria-label="${esc(p.nome)}">${p.opcoes.map((o) => `<button type="button" ${marca(o)}>${desenha({ ...a, ...p.sem, [p.id]: o.id }, { corte: p.corte || BUSTO })}<span>${esc(o.nome)}</span></button>`).join('')}</div>`;
+  }
+
+  function pintaPalco() {
+    const { a } = agora;
+    const palco = folha.querySelector('.palco');
+    palco.style.setProperty('--fundo', fundo(a));
+    palco.style.setProperty('--letra', letra(fundo(a)));
+    folha.querySelector('.boneco').innerHTML = desenha(a, { nome: 'Seu avatar' });
+    const b = folha.querySelector('.boneco');
+    b.classList.remove('pulo');
+    void b.offsetWidth; // recomeça o pulinho
+    b.classList.add('pulo');
+  }
+
+  /** Cada aba mostra o pedaço do próprio avatar em que ela mexe. */
+  function pintaAbas() {
+    const { a } = agora;
+    folha.querySelectorAll('.abas button').forEach((b) => {
+      const { principal: p } = ABAS.find((x) => x.id === b.dataset.aba);
+      const i = b.querySelector('i');
+      if (p.tipo === 'cor') i.style.setProperty('--c', p.opcoes.find((o) => o.id === a[p.id]).cor);
+      else i.innerHTML = desenha({ ...a, ...p.sem }, { corte: p.corte || BUSTO });
+    });
+  }
+
+  function pintaPainel() {
+    const aba = ABAS.find((x) => x.id === agora.aba);
+    const painel = folha.querySelector('.painel');
+    const rolagem = painel.dataset.aba === aba.id ? [...painel.querySelectorAll('.cores')].map((el) => el.scrollLeft) : [];
+    painel.dataset.aba = aba.id;
+    painel.setAttribute('aria-labelledby', `aba-${aba.id}`);
+    painel.innerHTML = aba.partes.map((p) => opcoes(p, aba)).join('');
+    painel.querySelectorAll('.cores').forEach((el, i) => { el.scrollLeft = rolagem[i] || 0; });
+    pintaAbas();
+    folha.querySelectorAll('.abas button').forEach((b) => {
+      const essa = b.dataset.aba === aba.id;
+      if (essa && b.getAttribute('aria-selected') !== 'true' && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+      b.setAttribute('aria-selected', String(essa));
+      b.tabIndex = essa ? 0 : -1;
+    });
+  }
+
+  function abre() {
+    monta();
+    if (agora) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      agora = { a: meu(), aba: ABAS[0].id, resolve };
+      folha.returnValue = '';
+      folha.innerHTML = `
+        <div class="tudo">
+          <div class="palco">
+            <h2 class="titulo" id="titulo">Monte o seu avatar</h2>
+            <button type="button" class="canto" data-faz="fecha" aria-label="Fechar sem guardar">×</button>
+            <div class="boneco" style="display: flex; height: 100%"></div>
+            <button type="button" class="dado" data-faz="sorteia">${DADO}Sortear</button>
+          </div>
+          <div class="abas" role="tablist" aria-label="Partes do avatar">${ABAS.map((x) => `<button type="button" role="tab" id="aba-${x.id}" data-aba="${x.id}"><i class="${x.principal.tipo}"></i>${esc(x.nome)}</button>`).join('')}</div>
+          <div class="painel" role="tabpanel"></div>
+          <div class="pe"><button type="button" class="pronto" data-faz="guarda">Pronto</button></div>
+        </div>`;
+      pintaPalco();
+      pintaPainel();
+      if (folha.showModal) folha.showModal(); else folha.setAttribute('open', '');
+    });
+  }
+
+  function fecha(como) {
+    if (folha.close) folha.close(como);
+    else { folha.removeAttribute('open'); folha.returnValue = como; folha.dispatchEvent(new Event('close')); }
+  }
+
+  function escolhe(b) {
+    const { parte, id } = b.dataset;
+    if (agora.a[parte] === id) return;
+    agora.a[parte] = id;
+    const rola = folha.querySelector('.painel').scrollTop;
+    pintaPalco();
+    pintaPainel();
+    folha.querySelector('.painel').scrollTop = rola;
+    const novo = [...folha.querySelectorAll('[data-parte]')].find((x) => x.dataset.parte === parte && x.dataset.id === id);
+    if (novo) novo.focus({ preventScroll: true });
+  }
+
+  const faz = {
+    fecha: () => fecha(''),
+    sorteia() { agora.a = sorteia(); pintaPalco(); pintaPainel(); },
+    guarda() { guarda(agora.a); fecha('guardou'); },
+  };
+
+  function toque(e) {
+    if (!agora) return;
+    if (e.target === folha) return faz.fecha(); // tocou fora
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.faz) faz[b.dataset.faz]();
+    else if (b.dataset.aba) { agora.aba = b.dataset.aba; pintaPainel(); folha.querySelector('.painel').scrollTop = 0; }
+    else if (b.dataset.parte) escolhe(b);
+  }
+
+  /** Setas andam entre as abas e entre as opções, como num campo de escolha comum. */
+  function setas(e) {
+    const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const b = passo && e.target.closest('[role="tab"], [role="radio"]');
+    if (!b) return;
+    e.preventDefault();
+    const todos = [...b.parentElement.children].filter((x) => !x.disabled);
+    const novo = todos[(todos.indexOf(b) + passo + todos.length) % todos.length];
+    novo.focus();
+    novo.click();
+  }
+
+  const Avatar = {
+    PARTES, meu, guarda, guardado, desenha, abre, completa, limpa, sorteia, igual,
+    escolhido: () => guardado().escolhido,
+    pecas: PECAS,
+    ouve(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); },
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Avatar;
+  else window.Avatar = Avatar;
+})();

@@ -316,6 +316,18 @@ partida (riscar as dicas que já não servem), ele é uma tela do próprio jogo,
 
 Jogo simples não precisa de guia: ele só repetiria o "Como se joga", que já abre na aba Mesa.
 
+**O avatar de cada pessoa.** Se o jogo mostra as pessoas (uma turma andando, uma votação, um pódio), use o avatar que cada uma
+já montou na Igoteca, em vez de fazer uma escolha própria:
+
+- no `index.html`, `<script src="/avatar.js"></script>` entre o `/mesa.js` e o `/base.js`; no `app.js`, `avatar: true` no
+  `Base.game` e `${avatarBox()}` na tela inicial, que mostra o da pessoa e deixa mudar sem sair do jogo;
+- as telas recebem `st.avatars[id]`, sempre completo, e desenham com `Avatar.desenha(a, { roupa, corte })`. As regras não veem
+  o avatar, e ele pode mudar no meio da partida: não guarde uma cópia;
+- o jogo com chapéu próprio (um quepe, uma coroa) pede `Avatar.desenha(a, { roupa, chapeu: true })` enquanto a pessoa está no
+  cargo: o acessório dela sai só do desenho, e o que está guardado não muda;
+- a roupa é do jogo; o rosto é da pessoa. O avatar nunca muda por causa de um segredo;
+- duas pessoas podem ter a mesma cor. Se o jogo precisa de uma cor para cada uma, quem chegou primeiro fica com a dela.
+
 **Cores.** Liste tudo o que divide a mesma tela (jogadores, times, tipos de lugar, peças) e não deixe tons parecidos em
 grupos diferentes: um jogador azul-claro some em cima do rio. Se a mesma cor tiver que voltar, mude bastante o tom e ponha um
 contorno claro. Confira também como fica para quem tem daltonismo, e deixe forma ou letra junto da cor.

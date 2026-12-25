@@ -49,6 +49,17 @@ mata.
 Os dois arquivos valem para jogos que já estão no ar, e o navegador guarda a cópia antiga por uns 10 minutos:
 acrescente, sem mudar o nome nem o sentido do que existe.
 
+## O avatar (`avatar.js`)
+
+Cada pessoa monta um avatar uma vez e joga com ele em todos os jogos. Ele fica guardado no celular (`igoteca:avatar` no
+`localStorage`), junto do último nome usado, e ninguém precisa montar nada para jogar: quem não montou tem um sorteado.
+
+O `avatar.js` tem as peças, o desenho, o que fica guardado e a folha de montar, que abre por cima de qualquer página. Na
+Igoteca, `voce.js` é o botão do canto, com o avatar e o nome da pessoa. O jogo que usa os avatares liga a opção `avatar` do
+`base.js`; os outros seguem como eram. O avatar passa pela sala, e nada mais da pessoa passa.
+
+O id de cada peça fica guardado nos celulares: depois de publicado, não muda nem some. Peça nova pode entrar.
+
 ## Testes
 
 Ficam no repositório da biblioteca de salas, em `lib/e2e/`, e usam celulares simulados. Os de um jogo só têm o nome dele.

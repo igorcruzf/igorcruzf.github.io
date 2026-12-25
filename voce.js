@@ -34,7 +34,7 @@
   const google = () => `<button type="button" class="google" data-conta="entra">${G}Continuar com o Google</button>`;
 
   function caixaDaConta() {
-    if (!Conta) return '<p class="onde">Vale em todos os jogos. Fica guardado neste celular.</p>';
+    if (!Conta) return '<p class="onde">Aparece na mesa da turma e nos jogos com avatar. Fica guardado neste celular.</p>';
     const { passo, email, aviso } = Conta.estado();
     const recado = `<p class="recado" role="status">${esc(aviso)}</p>`;
     if (apagando) {
@@ -50,7 +50,7 @@
         <div class="links"><button type="button" data-conta="sai">Usar sem conta</button></div></div>`;
     }
     if (passo === 'entrando') return '<div class="conta" role="status"><b>Um instante…</b><p>Se a janela do Google abrir, termine por lá.</p></div>';
-    return `<div class="conta"><b>${Avatar.escolhido() ? 'Quer levar para outro celular?' : 'Já tem conta?'}</b><p>${Avatar.escolhido() ? 'Sem conta, seu avatar vale em todos os jogos, mas só neste aparelho. Ninguém precisa de conta para jogar.' : 'Entre, e o seu avatar vem junto. Ninguém precisa de conta para jogar.'}</p>${recado}${google()}
+    return `<div class="conta"><b>${Avatar.escolhido() ? 'Quer levar para outro celular?' : 'Já tem conta?'}</b><p>${Avatar.escolhido() ? 'Sem conta, seu avatar fica só neste aparelho. Ninguém precisa de conta para jogar.' : 'Entre, e o seu avatar vem junto. Ninguém precisa de conta para jogar.'}</p>${recado}${google()}
       <small>A conta guarda seu nome na mesa, seu avatar e o básico do seu Google: e-mail, nome e foto. Do Google, nenhum jogador vê nada, e dá para apagar tudo quando quiser.</small></div>`;
   }
 

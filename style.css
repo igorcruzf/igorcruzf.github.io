@@ -326,6 +326,31 @@ main, .topo, .rodape {
 .eu input { width: 100%; height: 50px; padding: 0 14px; border: 1.5px solid var(--linha); border-radius: 12px; background: #fff; color: var(--tinta); font: 600 18px var(--texto); }
 .eu .botao { justify-content: center; width: 100%; min-height: 50px; }
 .eu .onde { color: var(--tinta-2); font-size: 15px; }
+/* a conta, para quem quer: a caixa embaixo do nome */
+.conta { display: grid; gap: 10px; padding: 16px; border: 1.5px solid var(--linha); border-radius: 16px; background: var(--papel); }
+.conta b { font-size: 18px; line-height: 1.2; }
+.conta p { color: var(--tinta-2); font-size: 15.5px; }
+.conta small { color: var(--tinta-2); font-size: 13.5px; line-height: 1.4; }
+.google { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 0 16px; border: 1.5px solid #CBBE9F; border-radius: 999px; background: #fff; font-weight: 700; font-size: 17px; color: var(--tinta); }
+.google:hover { border-color: var(--tinta-2); }
+.g { flex: none; width: 22px; height: 22px; }
+.ligada { display: flex; align-items: center; gap: 12px; }
+.ligada .g { width: 26px; height: 26px; }
+.ligada p { min-width: 0; color: var(--tinta); }
+.ligada small { display: block; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.links { display: flex; justify-content: space-between; }
+.links button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.links .vermelho { color: #B2361F; }
+.botao.perigo { background: #B2361F; border-color: #B2361F; }
+.recado { font-weight: 700; }
+.conta .recado { color: var(--tinta); }
+.recado:empty { display: none; }
+.dois { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dois > div { display: grid; gap: 10px; padding-bottom: 12px; border: 2px solid var(--linha); border-radius: 18px; background: var(--papel); overflow: hidden; text-align: center; }
+.dois i { display: flex; justify-content: center; height: 190px; padding-top: 12px; }
+.dois svg { height: 100%; width: auto; }
+.dois b { padding: 0 8px; font-size: 16px; line-height: 1.2; }
+.dois .botao { width: auto; margin: 0 12px; }
 
 @media (max-width: 520px) {
   body { font-size: 16px; }

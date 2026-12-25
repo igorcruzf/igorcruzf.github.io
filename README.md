@@ -60,6 +60,18 @@ Igoteca, `voce.js` é o botão do canto, com o avatar e o nome da pessoa. O jogo
 
 O id de cada peça fica guardado nos celulares: depois de publicado, não muda nem some. Peça nova pode entrar.
 
+## A conta (`conta.js`), para quem quer
+
+Serve para ter o mesmo avatar e o mesmo nome em mais de um aparelho. Ninguém precisa dela para jogar, e nenhum jogo sabe que
+ela existe: eles leem só o celular. A página da Igoteca confere a conta em segundo plano e, sem internet, deixa para a próxima.
+
+- Entra com o Google, então não há senha. O login é do Firebase Authentication, e o banco, do Firestore, no plano sem custo.
+- Cada pessoa tem um documento, `pessoas/{uid}`, com `nome`, `avatar` e `em` (quando mudou). As regras de acesso estão em
+  `firestore.rules`: cada uma só lê, muda e apaga o dela, e ninguém lista ninguém. Mudou o arquivo, cole-o no console do Firebase.
+- `conta-config.js` diz qual é o projeto. A configuração é pública; chave privada ou de conta de serviço nunca entra no
+  repositório. Enquanto for `null`, a Igoteca nem fala de conta.
+- "Apagar conta" some com o documento e com o login. O avatar continua no celular.
+
 ## Testes
 
 Ficam no repositório da biblioteca de salas, em `lib/e2e/`, e usam celulares simulados. Os de um jogo só têm o nome dele.

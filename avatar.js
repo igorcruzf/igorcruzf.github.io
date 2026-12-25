@@ -11,7 +11,8 @@
  *   Avatar.desenha(avatar, { roupa, corte, nome })   o SVG. roupa: 'casa' ou a do jogo, uma função. corte: 'corpo',
  *                                'rosto' ou "x y largura altura". nome: para quem não enxerga
  *   Avatar.pecas                 o desenho por dentro, para o jogo que anima: cabeca(), corpo(), roupas
- *   Avatar.abre()                a folha de montar, por cima da página. Devolve uma promessa: true se guardou
+ *   Avatar.abre({ atalho })      a folha de montar, por cima da página. Devolve uma promessa: true se guardou, 'atalho' se a
+ *                                pessoa tocou no atalho, um texto a mais embaixo do Pronto (a Igoteca usa para "Já tenho conta")
  *   Avatar.completa(avatar)      o que falta, ou ninguém conhece, vira a primeira opção
  *   Avatar.limpa(avatar)         só o que tem cara de avatar, para o que chega de outro celular
  *   Avatar.sorteia(semente)      a mesma semente dá sempre o mesmo avatar
@@ -439,9 +440,10 @@
   const guardado = () => le() || poe({ a: sorteia(), em: 0, escolhido: false });
   const meu = () => completa(guardado().a);
 
-  function guarda(a) {
+  function guarda(a, em) {
     // O que ficou guardado e esta página não conhece continua lá: a pessoa pode ter montado com uma página mais nova.
-    poe({ a: { ...guardado().a, ...limpa(a) }, em: Date.now(), escolhido: true });
+    // Com `em`, é a conta trazendo o de outro aparelho: entra inteiro, com a data de quando foi montado.
+    poe(em ? { a: limpa(a), em, escolhido: true } : { a: { ...guardado().a, ...limpa(a) }, em: Date.now(), escolhido: true });
     avisa();
   }
 
@@ -514,6 +516,7 @@ h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
 .pe { flex: none; padding: 10px 16px max(14px, env(safe-area-inset-bottom)); border-top: 1.5px solid #DCD1BA; }
 .pronto { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: #1D1A16; color: #FBF7EE; font-weight: 700; font-size: 17px; }
 .pronto:active { transform: scale(.98); }
+.atalho { display: block; min-height: 44px; margin: 4px auto -6px; padding: 0 16px; border: 0; background: none; font-weight: 700; font-size: 15.5px; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (orientation: landscape) and (max-height: 560px) {
   dialog { max-width: 860px; height: 100dvh; margin: 0 auto; border-radius: 0; }
@@ -550,7 +553,7 @@ h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
       const { resolve } = agora || {};
       agora = null;
       folha.innerHTML = '';
-      if (resolve) resolve(folha.returnValue === 'guardou');
+      if (resolve) resolve(folha.returnValue === 'atalho' ? 'atalho' : folha.returnValue === 'guardou');
     });
     document.documentElement.appendChild(host);
   }
@@ -624,7 +627,7 @@ h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
     });
   }
 
-  function abre() {
+  function abre({ atalho = '' } = {}) {
     monta();
     if (agora) return Promise.resolve(false);
     return new Promise((resolve) => {
@@ -640,7 +643,7 @@ h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
           </div>
           <div class="abas" role="tablist" aria-label="Partes do avatar">${ABAS.map((x) => `<button type="button" role="tab" id="aba-${x.id}" data-aba="${x.id}"><i class="${x.principal.tipo}"></i>${esc(x.nome)}</button>`).join('')}</div>
           <div class="painel" role="tabpanel"></div>
-          <div class="pe"><button type="button" class="pronto" data-faz="guarda">Pronto</button></div>
+          <div class="pe"><button type="button" class="pronto" data-faz="guarda">Pronto</button>${atalho ? `<button type="button" class="atalho" data-faz="atalho">${esc(atalho)}</button>` : ''}</div>
         </div>`;
       pintaPalco();
       pintaPainel();
@@ -667,6 +670,7 @@ h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
 
   const faz = {
     fecha: () => fecha(''),
+    atalho: () => fecha('atalho'),
     sorteia() { agora.a = sorteia(); pintaPalco(); pintaPainel(); },
     guarda() { guarda(agora.a); fecha('guardou'); },
   };

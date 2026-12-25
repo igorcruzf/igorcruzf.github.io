@@ -25,6 +25,7 @@
     const montou = Avatar.escolhido();
     $voce.innerHTML = `<i class="rosto" style="--c:${cor()}">${Avatar.desenha(Avatar.meu(), { corte: 'rosto' })}</i><span>${montou ? esc(nome() || 'Você') : 'Monte o seu avatar'}</span>`;
     $voce.setAttribute('aria-label', montou ? `${nome() || 'Você'}: seu avatar e seu nome` : 'Monte o seu avatar');
+    $voce.classList.toggle('novo', !montou); // o convite cabe em duas linhas; o nome da pessoa fica em uma
     $voce.hidden = false;
   }
 

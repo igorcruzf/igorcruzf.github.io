@@ -42,10 +42,14 @@
       const pedaco = (x, y, l) => [x * K, -72 + y * K, l * K, l * K].map((v) => +v.toFixed(2)).join(' ');
 
       // Cada parte tem um id e as opções dela. `junto`: aparece na aba de outra parte. `corte`: o pedaço que a miniatura mostra.
+      // `herda`: de que parte vem o valor de quem montou antes de ela existir. `coberta`: com que peças ela não aparece.
       // `sem`: o que a miniatura tira da frente. Para o sorteio, `raro` é a chance de ficar sem aquilo e `pouco`, o que quase não sai.
+      /** As cores da pessoa. Servem também para a roupa: quem montou antes de haver cor da roupa continua com a mesma. */
+      const CORES = [cor('vermelho', 'Vermelho', '#E5484D'), cor('laranja', 'Laranja', '#FF8B3D'), cor('amarelo', 'Amarelo', '#FFD23F'), cor('verde', 'Verde', '#8BD448'), cor('turquesa', 'Turquesa', '#12B5A5'), cor('azul-claro', 'Azul-claro', '#38BDF8'), cor('azul', 'Azul', '#3B82F6'), cor('marinho', 'Azul-marinho', '#3A3F9E'), cor('roxo', 'Roxo', '#9B6BF2'), cor('rosa', 'Rosa', '#F274C4'), cor('vinho', 'Vinho', '#A3324F'), cor('branco', 'Branco', '#F4EFE2')];
       const partes = [
-        { id: 'pele', nome: 'Tom de pele', aba: 'Pele', tipo: 'cor', opcoes: [cor('p1', 'Muito clara', '#FFE0C9'), cor('p2', 'Clara', '#FBD3B0'), cor('p3', 'Clara dourada', '#F0B48C'), cor('p4', 'Bege', '#DDA374'), cor('p5', 'Morena clara', '#C98C5C'),
+        { id: 'pele', nome: 'Tom de pele', tipo: 'cor', junto: 'rosto', opcoes: [cor('p1', 'Muito clara', '#FFE0C9'), cor('p2', 'Clara', '#FBD3B0'), cor('p3', 'Clara dourada', '#F0B48C'), cor('p4', 'Bege', '#DDA374'), cor('p5', 'Morena clara', '#C98C5C'),
           cor('p6', 'Morena', '#B07449'), cor('p7', 'Marrom', '#945C3C'), cor('p8', 'Escura', '#754631'), cor('p9', 'Muito escura', '#5E3929'), cor('p10', 'Retinta', '#4C2D22')] },
+        { id: 'rosto', nome: 'Formato do rosto', aba: 'Rosto', tipo: 'peca', corte: pedaco(-120, -122, 252), sem: { oculos: 'nenhum', topo: 'nada', barba: 'nenhuma', cabelo: 'raspado' }, opcoes: op('oval redondo quadrado coracao=Coração fino comprido diamante=Maçãs_altas largo=Queixo_largo bochechudo covinha=Com_covinha') },
         { id: 'corCabelo', nome: 'Cor do cabelo, da barba e da sobrancelha', tipo: 'cor', junto: ['cabelo', 'barba'], pouco: ['vermelho', 'rosa', 'roxo', 'azul', 'verde'], opcoes: [cor('preto', 'Preto', '#241A33'), cor('castanho', 'Castanho', '#563322'), cor('chocolate', 'Castanho-claro', '#845032'), cor('mel', 'Mel', '#B1712F'),
           cor('loiro', 'Loiro', '#F2C04A'), cor('platinado', 'Platinado', '#F3E3B8'), cor('ruivo', 'Ruivo', '#DB6030'), cor('grisalho', 'Grisalho', '#A7A2B8'), cor('branco', 'Branco', '#EDEAF5'), cor('vermelho', 'Vermelho', '#CF2F45'), cor('rosa', 'Rosa', '#F06FB4'), cor('roxo', 'Roxo', '#8B66EA'), cor('azul', 'Azul', '#3E7BF0'), cor('verde', 'Verde', '#3FB573')] },
         { id: 'cabelo', nome: 'Cabelo', tipo: 'peca', sem: { topo: 'nada' }, opcoes: op('curto lado=De_lado topete espetado degrade=Degradê raspado cacheado cachos=Cachos_longos black dreads trancas=Tranças coque franja longo ondulado rabo=Rabo_de_cavalo chiquinhas moicano calvo careca coques=Dois_coques chanel mullet alto=Alto_e_reto') },
@@ -62,11 +66,16 @@
         { id: 'corBrinco', nome: 'Cor do brinco', tipo: 'cor', junto: 'brincos', opcoes: [cor('dourado', 'Dourado', '#FFC24A'), cor('prata', 'Prateado', '#CFD6E4'), cor('preto', 'Preto', '#33284F'), cor('vermelho', 'Vermelho', '#E5484D'), cor('azul', 'Azul', '#38A3F8'), cor('verde', 'Verde', '#2FB886'), cor('rosa', 'Rosa', '#F274C4')] },
         { id: 'brincos', nome: 'Brincos', tipo: 'peca', raro: .6, corte: pedaco(-150, -34, 130), sem: { topo: 'nada' }, opcoes: op('nenhum=Sem_brinco bolinha argola argolao=Argolão gota perola=Pérola estrela alargador pena umlado=De_um_lado_só') },
         { id: 'marcas', nome: 'Marcas', tipo: 'peca', raro: .7, corte: pedaco(-72, -58, 156), opcoes: op('nenhuma sardas pinta coradas=Bochechas_coradas cicatriz curativo rugas=Rugas_de_sorriso') },
-        { id: 'cor', nome: 'Sua cor', tipo: 'cor', opcoes: [cor('vermelho', 'Vermelho', '#E5484D'), cor('laranja', 'Laranja', '#FF8B3D'), cor('amarelo', 'Amarelo', '#FFD23F'), cor('verde', 'Verde', '#8BD448'), cor('turquesa', 'Turquesa', '#12B5A5'), cor('azul-claro', 'Azul-claro', '#38BDF8'), cor('azul', 'Azul', '#3B82F6'), cor('marinho', 'Azul-marinho', '#3A3F9E'), cor('roxo', 'Roxo', '#9B6BF2'), cor('rosa', 'Rosa', '#F274C4'), cor('vinho', 'Vinho', '#A3324F'), cor('branco', 'Branco', '#F4EFE2')] },
+        { id: 'corRoupa', nome: 'Cor da roupa', tipo: 'cor', junto: 'roupa', herda: 'cor', opcoes: [...CORES, cor('preto', 'Preto', '#3A3350'), cor('cinza', 'Cinza', '#9AA0B4'), cor('marrom', 'Marrom', '#96603C'), cor('bege', 'Bege', '#DDBF94')] },
+        { id: 'roupa', nome: 'Roupa', tipo: 'peca', corte: '-26 -56 52 52', sem: { barba: 'nenhuma', cabelo: 'curto', topo: 'nada', brincos: 'nenhum' }, opcoes: op('moletom camiseta listrada regata camisa xadrez florida jaqueta sueter=Suéter time=De_time terno jardineira vestido') },
+        { id: 'corCalca', nome: 'Cor da calça', tipo: 'cor', junto: 'calca', opcoes: [cor('jeans', 'Jeans', '#3F528F'), cor('claro', 'Jeans claro', '#7FA3D6'), cor('preto', 'Preta', '#2E2842'), cor('cinza', 'Cinza', '#7D8296'), cor('bege', 'Bege', '#CFAE80'), cor('marrom', 'Marrom', '#7A4B30'), cor('verde', 'Verde', '#4C7A50'), cor('vinho', 'Vinho', '#8C2A45'), cor('rosa', 'Rosa', '#EE84BE'), cor('amarelo', 'Amarela', '#F2BE3A'), cor('branco', 'Branca', '#F1ECE0')] },
+        { id: 'calca', nome: 'Calça, bermuda ou saia', aba: 'Calça', tipo: 'peca', corte: '-18.500 -34 37 37', sem: { roupa: 'camiseta' }, coberta: { roupa: ['jardineira', 'vestido'], dica: 'Com a jardineira ou o vestido, a calça não aparece.' }, opcoes: op('calca=Calça bermuda saia rasgada listra=Com_listra moletom=De_moletom') },
+        { id: 'cor', nome: 'Sua cor', tipo: 'cor', dica: 'É o fundo do seu retrato, e a cor que os jogos usam para marcar você.', opcoes: CORES },
       ];
       const POR = Object.fromEntries(partes.map((p) => [p.id, p]));
       const corDe = (parte, id) => (POR[parte].opcoes.find((o) => o.id === id) || POR[parte].opcoes[0]).cor;
-      const completa = (a) => Object.fromEntries(partes.map((p) => [p.id, a && p.opcoes.some((o) => o.id === a[p.id]) ? a[p.id] : p.opcoes[0].id]));
+      /** O que falta ou ninguém conhece vira a primeira opção; `herda`: primeiro tenta o valor de outra parte. */
+      const completa = (a) => Object.fromEntries(partes.map((p) => [p.id, a && [a[p.id], p.herda && a[p.herda]].find((id) => p.opcoes.some((o) => o.id === id)) || p.opcoes[0].id]));
 
       // ------------------------------------------------------------------ cabelo: [atrás da cabeça, na frente]
       const bola = (l, c) => l.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
@@ -125,13 +134,42 @@
         antenas: (c) => risco('M-91 -44C-90 -110 -50 -126 0 -126C50 -126 90 -110 91 -44', esc(c, .3), 9) + [-1, 1].map((s) => risco(`M${s * 34} -120C${s * 30} -146 ${s * 50} -152 ${s * 52} -178`, esc(c, .3), 7) + `<circle cx="${s * 52}" cy="-188" r="17" fill="${c}"/><circle cx="${s * 52 - 5}" cy="-194" r="5" fill="#fff" opacity=".8"/>`).join(''),
         coroa: () => `<path d="M-62 -100L-76 -162L-38 -134L0 -180L38 -134L76 -162L62 -100Q0 -82 -62 -100Z" fill="${OURO}" stroke="${OURO}" stroke-width="7" stroke-linejoin="round"/>` + p('M-62 -112Q0 -94 62 -112L60 -98Q0 -80 -60 -98Z', '#D98A1E') + bola([[-74, -166, 8], [0, -184, 9], [74, -166, 8]], '#FFE9A8') + `<circle cx="0" cy="-122" r="9" fill="#F0304A"/><circle cx="-36" cy="-118" r="6" fill="#38BDF8"/><circle cx="36" cy="-118" r="6" fill="#38BDF8"/>`,
       };
-      const ABA = { gorro: -60, bone: -60, bonetras: -62, chapeu: -62, boina: -66, palha: -64, cowboy: -58, cartola: -62, turbante: -66 };
-      const SOLTO = ['lenco', 'turbante', 'fone', 'bandana'];
+      // [altura da aba, meia largura]: acima da aba o cabelo some; dos lados, para fora do chapéu, ele continua aparecendo
+      const ABA = { gorro: [-60, 96], bone: [-60, 94], bonetras: [-62, 94], boina: [-66, 108], chapeu: [-62, 136], palha: [-64, 156], cowboy: [-58, 168], cartola: [-62, 124], turbante: [-66, 104] };
+      const SOLTO = ['lenco', 'turbante'];
       /** Quanto o chapéu do jogo sobe para assentar sobre o que a pessoa já usa. */
-      const subida = (a) => ({ turbante: 34, lenco: 6 })[completa(a).topo] || 0;
+      const subida = (a) => ({ turbante: 30, lenco: 8 })[completa(a).topo] || 0;
 
       // ------------------------------------------------------------------ rosto
       const ROSTO = 'M0 -112C60 -112 90 -80 88 -26C87 10 84 38 68 66C54 92 28 104 0 104C-28 104 -54 92 -68 66C-84 38 -87 10 -88 -26C-90 -80 -60 -112 0 -112Z';
+      /**
+       * O formato entorta o contorno de sempre da testa para baixo, e a barba junto: assim toda barba assenta em todo queixo.
+       * Cada linha diz quanto a largura muda na altura 10, 38, 66, 92 e 104; `y`, quanto o queixo desce. Acima dos olhos nada
+       * muda, porque é ali que cabelo, óculos e chapéu se apoiam.
+       */
+      const FORMAS = {
+        oval: null,
+        redondo: { x: [1.02, 1.05, 1.15, 1.16, 1.25], y: -4 },
+        quadrado: { x: [1, 1.03, 1.2, 1.45, 2.1], y: 0 },
+        coracao: { x: [1, .93, .78, .55, .3], y: 7 },
+        fino: { x: [.96, .905, .87, .84, .84], y: 5 },
+        comprido: { x: [.98, .97, .98, 1, 1.1], y: 22 },
+        diamante: { x: [1.05, 1.02, .87, .74, .8], y: 3 },
+        largo: { x: [1.01, 1.1, 1.35, 1.48, 1.6], y: 8 },
+        bochechudo: { x: [1.05, 1.16, 1.24, 1.06, 1.06], y: -5 },
+        covinha: { x: [1, 1.03, 1.14, 1.26, 1.45], y: 4 },
+      };
+      const ALTURAS = [-26, 10, 38, 66, 92, 104];
+      function entorta(forma, folga = 0) {
+        const f = FORMAS[forma];
+        if (!f) return (svg) => svg;
+        const l = [1, ...f.x];
+        const largura = (y) => { if (y <= -26) return 1; for (let i = 1; i < 6; i++) if (y <= ALTURAS[i]) return l[i - 1] + (l[i] - l[i - 1]) * (y - ALTURAS[i - 1]) / (ALTURAS[i] - ALTURAS[i - 1]); return l[5] + (1 - l[5]) * Math.min(1, (y - 104) / 40); };
+        const ponto = (x, y) => `${+(x * (folga ? Math.min(largura(y) + (y > 20 ? folga : 0), 1.42) : largura(y))).toFixed(1)} ${+(y + f.y * Math.max(0, Math.min(1.2, (y - 55) / 49))).toFixed(1)}`;
+        // só caminhos de pontos absolutos (M, C, Q, L): são os do contorno e das barbas
+        return (svg) => svg.replace(/d="([^"]+)"/g, (tudo, d) => (/[a-zHVAST]/.test(d) ? tudo : `d="${d.replace(/(-?[\d.]+)[ ,]*(-?[\d.]+)/g, (_, x, y) => ponto(+x, +y))}"`));
+      }
+
       function olhoD(tipo, x, s, c, pele, estado) {
         if (estado === 'fechado') return risco(`M${x - 13} 0Q${x} 11 ${x + 13} 0`, TINTA, 7);
         if (estado === 'susto') return `<circle cx="${x}" cy="-2" r="20" fill="#fff"/><circle cx="${x}" cy="-2" r="9.500" fill="${c}"/><circle cx="${x}" cy="-2" r="5" fill="${TINTA}"/>`;
@@ -206,43 +244,101 @@
           coracao: () => haste(28, -10) + ponte(22, -6) + par((x) => `<path d="M${x} 26C${x - 36} 4 ${x - 34} -24 ${x - 15} -24C${x - 6} -24 ${x} -17 ${x} -11C${x} -17 ${x + 6} -24 ${x + 15} -24C${x + 34} -24 ${x + 36} 4 ${x} 26Z" fill="${c}" fill-opacity=".5" stroke="${c}" stroke-width="7" stroke-linejoin="round"/>` + risco(`M${x - 17} -10Q${x - 15} -15 ${x - 10} -15`, '#fff', 5, .8)),
         }[tipo]();
       }
-      function brincoD(tipo, c) {
-        const aro = (x, y, r, w = 6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`, um = (s) => { const x = s * 92, ponto = `<circle cx="${x}" cy="30" r="5" fill="${c}"/>`; return { bolinha: `<circle cx="${x}" cy="32" r="9" fill="${c}"/><circle cx="${x - 3}" cy="29" r="3" fill="#fff" opacity=".8"/>`, argola: aro(x, 42, 12), argolao: aro(x, 54, 24),
+      function brincoD(tipo, c, fora = 0) {
+        const aro = (x, y, r, w = 6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`, um = (s) => { const x = s * (92 + fora), ponto = `<circle cx="${x}" cy="30" r="5" fill="${c}"/>`; return { bolinha: `<circle cx="${x}" cy="32" r="9" fill="${c}"/><circle cx="${x - 3}" cy="29" r="3" fill="#fff" opacity=".8"/>`, argola: aro(x, 42, 12), argolao: aro(x, 54, 24),
           gota: ponto + `<path d="M${x} 36C${x + 12} 54 ${x + 11} 68 ${x} 68C${x - 11} 68 ${x - 12} 54 ${x} 36Z" fill="${c}"/><path d="M${x - 5} 56q0 6 4 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`, perola: ponto + `<circle cx="${x}" cy="46" r="11" fill="#FBF6FF"/><circle cx="${x}" cy="46" r="11" fill="none" stroke="#CFC5E4" stroke-width="2.500"/><circle cx="${x - 4}" cy="42" r="3.500" fill="#fff"/>`,
           estrela: `<path d="M${x} 28l5 11 12 1.500-9 8 2.500 12-10.500-6-10.500 6 2.500-12-9-8 12-1.500Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`, alargador: `<circle cx="${x}" cy="28" r="11" fill="${esc(c, .55)}"/>` + aro(x, 28, 11, 5.500), pena: ponto + `<path d="M${x} 36C${x + 14} 52 ${x + 12} 80 ${x} 94C${x - 12} 80 ${x - 14} 52 ${x} 36Z" fill="${c}"/>` + risco(`M${x} 44V88`, esc(c, .4), 3) }[tipo]; };
-        return tipo === 'nenhum' ? '' : tipo === 'umlado' ? aro(-92, 42, 12) : um(-1) + um(1);
+        return tipo === 'nenhum' ? '' : tipo === 'umlado' ? aro(-92 - fora, 42, 12) : um(-1) + um(1);
       }
       const SOBR = { normal: (s, x, c) => [`M${x - 14} -27Q${x} -37 ${x + 14} -27`, c, 7], grossa: (s, x, c) => [`M${x - 15} -28Q${x} -37 ${x + 15} -28`, c, 13], fina: (s, x, c) => [`M${x - 15} -27Q${x} -39 ${x + 15} -27`, c, 4], arqueada: (s, x, c) => [`M${x - s * 15} -25Q${x + s * 6} -48 ${x + s * 17} -28`, c, 7], reta: (s, x, c) => [`M${x - 15} -30H${x + 15}`, c, 8], brava: (s, x, c) => [`M${x - s * 16} -22Q${x} -28 ${x + s * 15} -36`, c, 8], preocupada: (s, x, c) => [`M${x - s * 15} -38Q${x} -34 ${x + s * 16} -24`, c, 7] };
 
       /** A cabeça. ox: distância dos olhos ao meio; olho: 'fechado' | 'susto'; boca: 'o' | 'reta'; limpa: só o disfarce, para o zíper. */
       function cabeca(av, { ox = 33, olho = '', boca = '', vira = 6, limpa = false, chapeu = false } = {}) {
         const a = completa(av), pele = corDe('pele', a.pele), p2 = esc(pele, .2), v = limpa ? 0 : vira, cab = corDe('corCabelo', a.corCabelo), ce = esc(cab, .3), cl = cla(cab, .28), escura = ['p7', 'p8', 'p9', 'p10'].includes(a.pele);
-        const acess = chapeu && !SOLTO.includes(a.topo) ? 'nada' : a.topo, lenco = acess === 'lenco', corA = corDe('corTopo', a.corTopo), corte = lenco ? null : Math.max(chapeu ? -74 : -999, ABA[acess] || -999);
+        const acess = chapeu && !SOLTO.includes(a.topo) ? 'nada' : a.topo, lenco = acess === 'lenco', corA = corDe('corTopo', a.corTopo), aba = lenco ? null : chapeu && !(acess === 'turbante') ? [-62, 97] : ABA[acess] || null;
         let [tras, frente] = lenco ? ['', ''] : CABELOS[a.cabelo](cab, ce, cl);
-        if (corte > -999 && !lenco) { const id = `av${-corte}`, k = `<clipPath id="${id}"><rect x="-240" y="${corte}" width="480" height="480"/></clipPath>`; tras = tras && `${k}<g clip-path="url(#${id})">${tras}</g>`; frente = frente && !['careca', 'calvo'].includes(a.cabelo) ? `${k}<g clip-path="url(#${id})">${frente}</g>` : ''; }
-        const X = (s) => s * ox + v, sombraN = esc(pele, .42), barbaC = a.barba === 'porfazer' ? esc(cab, .1) : cab, [b0, b1] = BARBA[a.barba](v, barbaC, ce, cl), barbudo = ['curta', 'cheia', 'longa', 'cavanhaque'].includes(a.barba);
+        if (aba) {
+          const [y, m] = a.cabelo === 'coques' ? [aba[0], 200] : aba, id = `av${-y}x${m}`, k = `<clipPath id="${id}"><path d="M-260 260V${y - 58}H${-m - 78}C${-m - 44} ${y - 54} ${-m - 14} ${y - 34} ${-m} ${y}H${m}C${m + 14} ${y - 34} ${m + 44} ${y - 54} ${m + 78} ${y - 58}H260V260Z"/></clipPath>`; tras = tras && `${k}<g clip-path="url(#${id})">${tras}</g>`;
+          frente = frente && !['careca', 'calvo'].includes(a.cabelo) ? `${k}<g clip-path="url(#${id})">${frente}</g>` : '';
+        }
+        const contorno = entorta(a.rosto), X = (s) => s * ox + v, sombraN = esc(pele, .42), barbaC = a.barba === 'porfazer' ? esc(cab, .1) : cab, [b0, b1] = BARBA[a.barba](v, barbaC, ce, cl), barbudo = ['curta', 'cheia', 'longa', 'cavanhaque'].includes(a.barba);
         const sobr = ['branco', 'platinado', 'grisalho'].includes(a.corCabelo) ? esc(cab, .45) : esc(cab, .22), sob = a.sobrancelha === 'sem' ? '' : [-1, 1].map((s) => { const [d, c, w] = SOBR[a.sobrancelha](s, X(s), sobr); return olho === 'susto' ? `<g transform="translate(0 -8)">${risco(d, c, w)}</g>` : risco(d, c, w); }).join('');
         const bocaD = limpa ? '' : boca === 'o' ? `<ellipse cx="${v}" cy="56" rx="11" ry="14" fill="${barbudo ? '#5A1428' : TINTA}"/>` : barbudo && !['sorrisao', 'lingua', 'surpresa', 'batom'].includes(a.boca) ? (['reta', 'triste'].includes(a.boca) || boca === 'reta' ? risco(`M${v - 14} 53H${v + 14}`, '#fff', 7) : `<path d="M${v - 24} 43Q${v} 72 ${v + 24} 43Q${v} 52 ${v - 24} 43Z" fill="#fff" stroke="#3A1420" stroke-width="4" stroke-linejoin="round"/>`) : boca === 'reta' ? BOCA.reta(v) : a.boca === 'sorriso' && ['p8', 'p9', 'p10'].includes(a.pele) ? `<path d="M${v - 25} 43Q${v} 72 ${v + 25} 43Q${v} 54 ${v - 25} 43Z" fill="#fff" stroke="${TINTA}" stroke-width="4.500" stroke-linejoin="round"/>` : BOCA[a.boca](v);
         const det = { nenhuma: '', curativo: `<g transform="translate(${v + 52} 24) rotate(-24)"><rect x="-21" y="-8.500" width="42" height="17" rx="8" fill="#F7C9A0" stroke="${esc(pele, .34)}" stroke-width="2"/><rect x="-8" y="-8.500" width="16" height="17" fill="#E9A877"/><circle cx="-3" cy="-3" r="1.500" fill="#B06D3E"/><circle cx="3" cy="3" r="1.500" fill="#B06D3E"/></g>`, sardas: [[-60, 14], [-48, 20], [-56, 26], [50, 14], [62, 20], [54, 26]].map(([x, y]) => `<circle cx="${x + v}" cy="${y}" r="3.200" fill="${esc(pele, .34)}"/>`).join(''), pinta: `<circle cx="${v + 34}" cy="40" r="5" fill="${esc(pele, .62)}"/>`, rugas: risco(`M${v - 66} 6l-9 -5M${v - 66} 15l-10 3M${v + 66} 6l9 -5M${v + 66} 15l10 3`, esc(pele, .3), 4), cicatriz: risco(`M${v + 46} -40L${v + 58} 22M${v + 44} -14l16 -4M${v + 48} 4l16 -4`, esc(pele, .36), 4.5), coradas: '' }[a.marcas];
         const cora = a.marcas === 'coradas' ? .72 : escura ? .3 : .42, orelha = lenco ? '' : p('M-84 -14C-104 -22 -108 14 -90 26C-82 30 -78 24 -78 16Z', p2) + p('M84 -14C104 -22 108 14 90 26C82 30 78 24 78 16Z', p2);
         const acD = CHAPEUS[acess](corA);
-        return `<g>${tras}${orelha}${lenco ? '' : brincoD(a.brincos, corDe('corBrinco', a.corBrinco))}${p(ROSTO, pele)}${p('M0 104C28 104 54 92 68 66C84 38 87 10 88 -26C88 -56 80 -78 68 -92C74 -36 72 54 0 104Z', p2, .7)}${b0}
+        return `<g>${tras}${orelha}${lenco ? '' : brincoD(a.brincos, corDe('corBrinco', a.corBrinco), { bochechudo: 7, largo: 4, redondo: 2 }[a.rosto])}${contorno(p(ROSTO, pele) + p('M0 104C28 104 54 92 68 66C84 38 87 10 88 -26C88 -56 80 -78 68 -92C74 -36 72 54 0 104Z', p2, .7))}${a.rosto === 'covinha' && !barbudo ? risco(`M${v} 90V99`, esc(pele, .3), 5) : ''}${a.barba === 'porfazer' ? `<clipPath id="avr-${a.rosto}">${contorno(`<path d="${ROSTO}"/>`)}</clipPath><g clip-path="url(#avr-${a.rosto})">${contorno(b0)}</g>` : entorta(a.rosto, .05)(b0)}
           <ellipse cx="${v - 54}" cy="28" rx="${a.marcas === 'coradas' ? 15 : 13}" ry="${a.marcas === 'coradas' ? 10 : 8}" fill="#FF6B6B" opacity="${cora}"/><ellipse cx="${v + 54}" cy="28" rx="${a.marcas === 'coradas' ? 15 : 13}" ry="${a.marcas === 'coradas' ? 10 : 8}" fill="#FF6B6B" opacity="${cora}"/>${det}
           ${lenco ? acD : ''}${limpa ? '' : NARIZ[a.nariz](v, sombraN, p2)}${olhoD(a.olhos, X(-1), -1, corDe('corOlhos', a.corOlhos), pele, olho)}${olhoD(a.olhos, X(1), 1, corDe('corOlhos', a.corOlhos), pele, olho)}${sob}
           ${bocaD}${limpa ? '' : b1}${frente}${oculosD(a.oculos, X(-1), X(1), corDe('corOculos', a.corOculos))}${lenco ? '' : acD}</g>`;
       }
 
       // ------------------------------------------------------------------ o corpo: pés no zero, uns 98 de altura. Cada roupa dá as três partes.
+      /** Onde cada parte se prende. Parado, um lado é o espelho do outro: os pés apontam para fora e os braços caem iguais. */
+      const LUGAR = { braco: [16, -45], perna: [7.6, -20], cabeca: [0, -72] };
+      const TRONCO = 'M-18 -17C-21 -40 -17 -52 0 -52C17 -52 21 -40 18 -17Q0 -11 -18 -17Z';
+      const LADO = 'M4 -52C18 -51 21 -40 18 -17Q12 -15 6 -14C12 -30 12 -42 4 -52Z'; // a sombra
+      const linhaR = (d, c, w = 1.6, o = 1) => risco(d, c, w, o);
+      /** Recorta um enfeite (listra, xadrez, flor) na forma do tronco. */
+      const noTronco = (d) => `<clipPath id="avtronco"><path d="${TRONCO}"/></clipPath><g clip-path="url(#avtronco)">${d}</g>`;
+      const gola = (c) => `<path d="M-13.500 -50C-10 -42 10 -42 13.500 -50C11 -56 -11 -56 -13.500 -50Z" fill="${c}"/>`;
+      const decote = (pele, c) => `<path d="M-10 -51C-7 -43.500 7 -43.500 10 -51C8 -55 -8 -55 -10 -51Z" fill="${pele}"/>` + linhaR('M-10.500 -50.500C-7 -42.500 7 -42.500 10.500 -50.500', c, 2.2);
+      const colarinho = (c, s) => `<path d="M-12 -52L-9.500 -41.500L0 -47.500L9.500 -41.500L12 -52Q0 -57 -12 -52Z" fill="${c}"/>` + linhaR('M-12 -51L-9.500 -41.500L0 -47.500L9.500 -41.500L12 -51', s, 1.2);
+      const botoes = (c, ys = [-40, -33.5, -27, -20.5]) => bola(ys.map((y) => [0, y, 1.3]), c);
+      const claro = (c) => [1, 3, 5].reduce((t, i, k) => t + parseInt(c.slice(i, i + 2), 16) * [.3, .59, .11][k], 0) > 165;
+
+      /** Os braços: até onde vai a manga, e a mão. */
+      const manga = (c, s, pele, ate = 13.5, punho = true) => (ate < 13 ? linhaR('M0 0V14', pele, 8.6) : '') + `<path d="M0 0V${ate}" stroke="${c}" stroke-width="10.500" stroke-linecap="${ate < 13 ? 'butt' : 'round'}"/>` + (ate < 13 ? `<circle r="5.250" fill="${c}"/>` : '') + (punho ? `<path d="M-4.600 ${ate}h9.200" stroke="${s}" stroke-width="${ate < 13 ? 2.4 : 3.6}" stroke-linecap="round"/>` : '') + (ate < 13 ? '' : linhaR('M2.400 1V7.500', cla(c, .32), 2.2, .6)) + `<circle cy="19" r="5" fill="${pele}"/>`;
+
+      /** O tênis, apontando para a direita. Os dois pés cabem lado a lado, sem um subir no outro. */
+      const sapato = (claro = '#FFF8EA', sola = '#B9AEDD') => '<path d="M-5.300 13.500C-5.300 9.500 4.600 9.500 5.200 13C7.600 13.800 8 17.500 7.200 20H-5.300Z" fill="' + claro + '"/><path d="M-5.300 18.200H7.500L7.200 20.500H-5.300Z" fill="' + sola + '"/><path d="M.6 13.800l3 1.200" stroke="' + sola + '" stroke-width="1.500" stroke-linecap="round"/>';
+      const TENIS = sapato();
+      const cano = (c, ate = 11) => `<path d="M0 0V${ate}" stroke="${c}" stroke-width="11" stroke-linecap="${ate < 11 ? 'butt' : 'round'}"/>`;
+      const CALCAS = {
+        calca: (c) => cano(c) + TENIS,
+        bermuda: (c, e, pele) => linhaR('M0 4V13', pele, 8) + cano(c, 6) + linhaR('M-4.700 6H4.700', e, 1.6) + TENIS,
+        saia: (c, e, pele) => linhaR('M0 0V13', pele, 8) + TENIS,
+        rasgada: (c, e, pele) => cano(c) + `<path d="M-3.500 5.500Q0 4 3.500 5.200L3 9Q0 10 -3 8.800Z" fill="${pele}"/>` + linhaR('M-3.700 7.200H3.500', cla(c, .7), .9) + TENIS,
+        listra: (c, e) => cano(c) + linhaR('M3.800 -2V11.500', claro(c) ? e : '#FFF8EA', 1.7) + TENIS,
+        moletom: (c, e) => cano(c, 9) + TENIS + linhaR('M-3.900 9.200H3.900', e, 3),
+      };
+      const SAIA = (c, e) => `<path d="M-16.500 -21H16.500L20.500 -8.500Q0 -4.500 -20.500 -8.500Z" fill="${c}"/><path d="M8 -21H16.500L20.500 -8.500Q16 -7.400 11 -6.900Z" fill="${e}" opacity=".6"/>` + linhaR('M-7.500 -17L-9 -8.500M0 -16V-7.500M7.500 -17L9 -8.500', e, 1.1, .8);
+
+      /** O que se veste em cima: tronco e braços. `calca`: a cor que a peça impõe às pernas; `saia`: já cobre as pernas. */
+      const ROUPAS = {
+        moletom: ({ c, s, l, e, pele }) => ({ tronco: p(TRONCO, c) + p(LADO, s) + `<path d="M-10 -28H10L12.500 -18Q0 -14 -12.500 -18Z" fill="${s}" opacity=".75"/>` + gola(e) + linhaR('M-4 -44.500V-37M4 -44.500V-36', claro(c) ? e : '#FFF6E2', 1.9), braco: manga(c, s, pele) }),
+        camiseta: ({ c, s, l, e, pele }) => ({ tronco: p(TRONCO, c) + p(LADO, s) + decote(pele, e), braco: manga(c, s, pele, 7) }),
+        listrada: ({ c, s, l, e, pele }) => { const f = claro(c) ? '#33284F' : '#FFF6E2'; return { tronco: p(TRONCO, c) + noTronco([-41, -33, -25, -17].map((y) => linhaR(`M-22 ${y}Q0 ${y + 4} 22 ${y}`, f, 3.4)).join('')) + p(LADO, s, .55) + decote(pele, e), braco: manga(c, s, pele) + linhaR('M-3.900 3.500H3.900M-3.900 9H3.900', f, 2.6) }; },
+        regata: ({ c, s, l, e, pele }) => ({ tronco: p(TRONCO, pele) + `<path d="M-18 -17C-19.500 -29 -19 -36 -15.500 -40C-12.500 -43.500 -12 -47 -11.500 -51H-7C-6.500 -42 6.500 -42 7 -51H11.500C12 -47 12.500 -43.500 15.500 -40C19 -36 19.500 -29 18 -17Q0 -11 -18 -17Z" fill="${c}"/><path d="M15.500 -40C19 -36 19.500 -29 18 -17Q12 -15 6 -14C10 -24 11.500 -33 11 -43Z" fill="${s}"/>` + linhaR('M-7 -50.500C-6.500 -41.500 6.500 -41.500 7 -50.500', e, 1.5), braco: linhaR('M0 0V14', pele, 8.8) + `<circle cy="19" r="5" fill="${pele}"/>` }),
+        camisa: ({ c, s, l, e, pele }) => ({ tronco: p(TRONCO, c) + p(LADO, s) + linhaR('M0 -47V-14.500', e, 1.2, .8) + botoes(claro(c) ? e : '#FFF6E2') + `<path d="M-7.500 -50Q0 -44 7.500 -50L0 -46.500Z" fill="${pele}"/>` + colarinho(l, e), braco: manga(c, l, pele) }),
+        xadrez: ({ c, s, l, e, pele }) => ({ tronco: p(TRONCO, c) + noTronco(linhaR('M-12 -54V-10M12 -54V-10M-22 -39H22M-22 -25H22', e, 4.6, .55) + linhaR('M-6 -54V-10M6 -54V-10M-22 -32H22M-22 -18H22', claro(c) ? '#fff' : '#FFF6E2', 1.2, .75)) + p(LADO, s, .5) + linhaR('M0 -47V-14.500', e, 1.3) + botoes('#FFF6E2') + colarinho(c, e), braco: manga(c, e, pele) + linhaR('M-3.400 5H3.400', e, 3.6, .55) + linhaR('M-1 -2V11', '#FFF6E2', 1, .7) }),
+        florida: ({ c, s, l, e, pele }) => { const flor = (x, y, r, f) => `<g transform="translate(${x} ${y}) scale(${r})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="-2.600" rx="1.900" ry="2.500" fill="${f}" transform="rotate(${a})"/>`).join('')}<circle r="1.500" fill="${OURO}"/></g>`, f = claro(c) ? '#EF5B7A' : '#FFF6E2', folha = claro(c) ? '#3FA45B' : l; return { tronco: p(TRONCO, c) + p(LADO, s) + noTronco(linhaR('M-15 -34L-10 -37M13 -26L17 -30M-3 -18L2 -21M8 -44L12 -46', folha, 2.6) + flor(-11, -41, 1, f) + flor(9.5, -35, 1.1, f) + flor(-8.5, -25, 1.15, f) + flor(12, -19, 1, f)) + linhaR('M0 -46V-14.500', e, 1.1, .7) + `<path d="M-9 -52L0 -39L9 -52Q0 -56 -9 -52Z" fill="${pele}"/>` + `<path d="M-12.500 -51.500L-8.500 -40L0 -40L-9 -52.500ZM12.500 -51.500L8.500 -40L0 -40L9 -52.500Z" fill="${l}"/>`, braco: manga(c, s, pele, 7) + flor(.5, 3, .8, f) }; },
+        jaqueta: ({ c, s, l, e, pele }) => ({ tronco: p(TRONCO, '#FFF6E2') + `<path d="M-7 -51C-6 -46 6 -46 7 -51C5 -54 -5 -54 -7 -51Z" fill="${pele}"/>` + `<path d="M-18 -17C-21 -40 -17 -52 -4 -52C-9 -42 -9 -28 -6.500 -13.300Q-13 -14.500 -18 -17Z" fill="${c}"/><path d="M18 -17C21 -40 17 -52 4 -52C9 -42 9 -28 6.500 -13.300Q13 -14.500 18 -17Z" fill="${s}"/>` + linhaR('M-4.500 -51C-9 -42 -9 -28 -6.500 -14M4.500 -51C9 -42 9 -28 6.500 -14', '#E3E0EE', 1.3) + linhaR('M-16 -27L-12 -24.500M16 -27L12 -24.500', e, 1.6) + `<path d="M-14 -50.500L-8.300 -42L-4 -51.500Q-9 -55 -14 -50.500ZM14 -50.500L8.300 -42L4 -51.500Q9 -55 14 -50.500Z" fill="${e}"/>`, braco: manga(c, e, pele) }),
+        sueter: ({ c, s, l, e, pele }) => { const f = claro(c) ? '#D23A50' : '#FFF6E2'; return { tronco: p(TRONCO, c) + noTronco(linhaR('M-22 -37Q0 -33 22 -37M-22 -25Q0 -21 22 -25', f, 1.6) + [-15, -7.5, 0, 7.5, 15].map((x) => `<path d="M${x} ${-33.500 + (15 - Math.abs(x)) * .13}l3 4 -3 4 -3 -4Z" fill="${f}"/>`).join('')) + p(LADO, s, .5) + `<path d="M-12 -51C-9 -44 9 -44 12 -51L11.500 -55Q0 -58 -11.500 -55Z" fill="${e}"/>`, braco: manga(c, e, pele) + linhaR('M-4.300 5.500H4.300', f, 1.8) }; },
+        time: ({ c, s, l, e, pele }) => { const f = claro(c) ? '#33284F' : '#FFF6E2'; return { tronco: p(TRONCO, c) + p(LADO, s) + noTronco(linhaR('M-17.500 -50V-12M17.500 -50V-12', f, 2.6)) + `<path d="M-9 -51.500L0 -42.500L9 -51.500Q0 -55 -9 -51.500Z" fill="${pele}"/>` + linhaR('M-9.500 -51.500L0 -42.500L9.500 -51.500', f, 2) + linhaR('M-5.500 -34L-3 -36V-23.500', f, 3) + `<rect x="1.200" y="-36" width="7" height="12.500" rx="3.500" fill="none" stroke="${f}" stroke-width="2.800"/>`, braco: manga(c, f, pele, 7) }; },
+        terno: ({ c, s, l, e, pele }) => ({ tronco: p(TRONCO, c) + p(LADO, s) + `<path d="M-9 -52L0 -27L9 -52Q0 -56 -9 -52Z" fill="#FFFDF6"/><path d="M-2.600 -47.500H2.600L1.700 -44.500L3.200 -33L0 -28.500L-3.200 -33L-1.700 -44.500Z" fill="${claro(c) ? '#B23A4E' : '#E5484D'}"/><path d="M-12.500 -52L-13 -42L-9.500 -40.500L-11 -38.500L0 -25.500L-7 -52ZM12.500 -52L13 -42L9.500 -40.500L11 -38.500L0 -25.500L7 -52Z" fill="${e}"/>` + linhaR('M0 -25.500V-14.500', e, 1.2) + botoes(claro(c) ? e : '#FFF6E2', [-21.5]) + linhaR('M9 -33.500h4.500', '#FFFDF6', 2.2), braco: manga(c, '#FFFDF6', pele) }),
+        jardineira: ({ c, s, l, e, pele }) => ({ calca: c, tronco: p(TRONCO, '#FFF6E2') + noTronco([-45, -39, -33].map((y) => linhaR(`M-22 ${y}Q0 ${y + 3} 22 ${y}`, '#E5686B', 2)).join('')) + `<path d="M-9 -51C-6.500 -45 6.500 -45 9 -51C7 -55 -7 -55 -9 -51Z" fill="${pele}"/>` + `<path d="M-18.300 -28C-15 -27.500 -12 -29 -11 -38.500H11C12 -29 15 -27.500 18.300 -28L18 -17Q0 -11 -18 -17Z" fill="${c}"/><path d="M7 -38.500H11C12 -29 15 -27.500 18.300 -28L18 -17Q12 -15 6 -14C8.500 -22 9 -30 7 -38.500Z" fill="${s}"/>` + linhaR('M-9 -37.500L-12.500 -50M9 -37.500L12.500 -50', c, 3.6) + bola([[-9, -36.5, 1.7], [9, -36.5, 1.7]], OURO) + `<path d="M-5.500 -33H5.500V-28Q0 -23.500 -5.500 -28Z" fill="${e}" opacity=".75"/>`, braco: manga('#FFF6E2', '#E5686B', pele, 7) }),
+        vestido: ({ c, s, l, e, pele }) => ({ saia: true, tronco: `<path d="M-13.500 -30C-19 -45 -16 -52 0 -52C16 -52 19 -45 13.500 -30C15 -24 20 -15 23 -8Q0 -2.500 -23 -8C-20 -15 -15 -24 -13.500 -30Z" fill="${c}"/><path d="M5 -52C17 -51 18.500 -44 13.500 -30C15 -24 20 -15 23 -8Q17 -6.200 11 -5.700C10.500 -17 12 -38 5 -52Z" fill="${s}"/>` + linhaR('M-6 -23L-9.500 -8.500M3 -22L3.500 -7.500', e, 1.2, .7) + linhaR('M-13.300 -29.500Q0 -26 13.300 -29.500', claro(c) ? '#EF5B7A' : '#FFF6E2', 2.8) + linhaR('M-22 -10.200Q0 -4.700 22 -10.200', l, 1.4, .8) + decote(pele, e), braco: manga(c, s, pele, 5.5, false) }),
+      };
       const roupas = {
-        /** A roupa comum, a da Igoteca: moletom da cor da pessoa, calça jeans e tênis. */
-        casa: (av) => { const a = completa(av), c = corDe('cor', a.cor), s = esc(c, .2), l = cla(c, .3), pele = corDe('pele', a.pele); return {
-          tronco: `<path d="M-18 -17C-21 -40 -17 -52 0 -52C17 -52 21 -40 18 -17Q0 -11 -18 -17Z" fill="${c}"/><path d="M4 -52C18 -51 21 -40 18 -17Q12 -15 6 -14C12 -30 12 -42 4 -52Z" fill="${s}"/><path d="M-10 -28H10L12.500 -18Q0 -14 -12.500 -18Z" fill="${s}" opacity=".75"/><path d="M-13 -46C-15 -40 -15 -34 -14.500 -28" stroke="${l}" stroke-width="2.600" fill="none" stroke-linecap="round" opacity=".7"/><path d="M-13.500 -50C-10 -42 10 -42 13.500 -50C11 -56 -11 -56 -13.500 -50Z" fill="${esc(c, .32)}"/><path d="M-4 -44.500V-37M4 -44.500V-36" stroke="#FFF6E2" stroke-width="1.900" stroke-linecap="round"/>`,
-          braco: `<path d="M0 0L0 13.500" stroke="${esc(c, .1)}" stroke-width="10.500" stroke-linecap="round"/><path d="M-4.600 13.500h9.200" stroke="${s}" stroke-width="3.600" stroke-linecap="round"/><circle cy="19" r="5" fill="${pele}"/>`,
-          perna: '<path d="M0 0V11" stroke="#3B4A86" stroke-width="11.500" stroke-linecap="round"/><path d="M-6 13C-6 9 6 9 6.500 13C11 14 12 18 11 20H-6.500Z" fill="#FFF8EA"/><path d="M-6.500 18H11.200L11 20.500H-6.500Z" fill="#B9AEDD"/><path d="M0 13.500l4 1.500" stroke="#B9AEDD" stroke-width="1.600" stroke-linecap="round"/>' }; },
+        /** A roupa da pessoa, a da Igoteca. */
+        casa: (av) => {
+          const a = completa(av), c = corDe('corRoupa', a.corRoupa), pele = corDe('pele', a.pele), r = ROUPAS[a.roupa]({ c, s: esc(c, .18), l: cla(c, .32), e: esc(c, .34), pele });
+          const cc = r.calca || corDe('corCalca', a.corCalca), ce = esc(cc, .28), nua = r.saia || (a.calca === 'saia' && !r.calca);
+          return { tronco: (a.calca === 'saia' && !r.saia && !r.calca ? SAIA(cc, ce) : '') + `<g transform="translate(0 -4.700) scale(1 .91)">${r.tronco}</g>`, braco: r.braco, perna: CALCAS[nua ? 'saia' : r.calca ? 'calca' : a.calca](cc, ce, pele) };
+        },
       };
       const veste = (av, roupa) => (typeof roupa === 'function' ? roupa : roupas[roupa] || roupas.casa)(completa(av));
-      /** O avatar inteiro em pé, sem a moldura do SVG: pés em (0, 0). */
-      function corpo(av, { roupa = 'casa', bracoE = 12, bracoD = -12, ...o } = {}) { const r = veste(av, roupa); return `<g><g transform="translate(-14 -45) rotate(${bracoE})">${r.braco}</g><g transform="translate(-7 -20)">${r.perna}</g><g transform="translate(7 -20)">${r.perna}</g>${r.tronco}<g transform="translate(0 -72) scale(${K})">${cabeca(av, o)}</g><g transform="translate(15 -45) rotate(${bracoD})">${r.braco}</g></g>`; }
+      /**
+       * O avatar inteiro em pé, sem a moldura do SVG: pés em (0, 0). Os braços passam na frente do tronco e atrás da cabeça;
+       * o que sobe acima do ombro (acenar, votar) passa na frente dela.
+       */
+      function corpo(av, { roupa = 'casa', bracoE = 12, bracoD = -12, ...o } = {}) {
+        const r = veste(av, roupa), [bx, by] = LUGAR.braco, [px, py] = LUGAR.perna, [, cy] = LUGAR.cabeca;
+        const lado = (s, g) => `<g transform="translate(${s * bx} ${by}) rotate(${g})${s < 0 ? ' scale(-1 1)' : ''}">${r.braco}</g>`, alto = (g) => Math.abs(g) > 75;
+        const bracos = [[-1, bracoE], [1, bracoD]], poe = (sobe) => bracos.filter(([, g]) => alto(g) === sobe).map(([s, g]) => lado(s, g)).join('');
+        return `<g><g transform="translate(${-px} ${py}) scale(-1 1)">${r.perna}</g><g transform="translate(${px} ${py})">${r.perna}</g>${r.tronco}${poe(false)}<g transform="translate(0 ${cy}) scale(${K})">${cabeca(av, o)}</g>${poe(true)}</g>`;
+      }
       /** corte: 'corpo' (inteiro), 'rosto' (quadrado, para bolinhas pequenas) ou um pedaço ("x y largura altura", como em `partes`). */
       function desenha(av, { roupa = 'casa', corte = 'corpo', ...o } = {}) {
         if (corte === 'rosto') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-31 -109 64 64">${corpo(av, { roupa, ...o })}</svg>`;
@@ -259,7 +355,7 @@
         { pele: 'p8', cabelo: 'trancas', cor: 'verde' }, { pele: 'p3', cabelo: 'topete', corCabelo: 'loiro', corOlhos: 'verde', cor: 'laranja' }, { pele: 'p5', topo: 'lenco', corTopo: 'roxo', olhos: 'cilios', cor: 'roxo' },
         { pele: 'p2', cabelo: 'calvo', barba: 'bigode', nariz: 'redondo', cor: 'marinho' }, { pele: 'p1', cabelo: 'rabo', corCabelo: 'ruivo', marcas: 'sardas', corOlhos: 'verde', cor: 'azul-claro' }, { pele: 'p9', cabelo: 'dreads', topo: 'gorro', corTopo: 'laranja', boca: 'sorrisao', cor: 'vinho' },
       ].map(completa);
-      const api = { partes, prontos, desenha, corpo, cabeca, completa, sorteia, roupas, subida, K, ROSTO, corDe };
+      const api = { partes, prontos, desenha, corpo, cabeca, completa, sorteia, roupas, subida, K, LUGAR, sapato, ROSTO, corDe };
       if (typeof module !== 'undefined' && module.exports) module.exports = api;
       else root.AvatarPecas = api;
     })(typeof window !== 'undefined' ? window : globalThis);
@@ -286,11 +382,7 @@
     return r;
   }
 
-  function completa(a) {
-    const r = {};
-    for (const p of PARTES) r[p.id] = a && p.opcoes.some((o) => o.id === a[p.id]) ? a[p.id] : p.opcoes[0].id;
-    return r;
-  }
+  const { completa } = PECAS;
 
   /** A opção de não ter aquilo: a primeira, nas partes que nem todo mundo usa. */
   const nada = (p) => (p.raro ? p.opcoes[0] : null);
@@ -411,9 +503,11 @@ dialog[open] { animation: sobe .34s cubic-bezier(.2, .9, .25, 1); }
 .cores.todas { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 14px 10px; justify-items: center; margin: 4px 0 0; padding: 3px; overflow: visible; }
 .cores.todas button { width: 58px; height: 58px; }
 h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #5E564A; }
+.dica { margin: 0 0 14px; font-size: 15px; color: #5E564A; }
 .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .grade button { min-width: 0; padding: 0 0 6px; border: 2px solid #DCD1BA; border-radius: 16px; background: #FBF7EE; overflow: hidden; font-weight: 600; font-size: 13px; line-height: 1.15; }
 .grade button[aria-checked="true"] { border-color: #1D1A16; box-shadow: 0 0 0 1.5px #1D1A16; font-weight: 800; }
+.grade button:disabled { opacity: .45; cursor: default; }
 .grade svg { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 5px; }
 .grade span { display: block; padding: 0 2px; }
 
@@ -472,17 +566,22 @@ h3 { margin: 18px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
     return r * 0.3 + g * 0.59 + b * 0.11 > 150 ? '#1D1A16' : '#FFFAEE';
   };
 
+  /** A calça debaixo do vestido: a aba explica, em vez de deixar escolher o que não aparece. */
+  const coberta = (p) => !!p.coberta && Object.keys(p.coberta).some((k) => k !== 'dica' && p.coberta[k].includes(agora.a[k]));
+
   function opcoes(p, aba) {
     const { a } = agora;
     const marca = (o) => `role="radio" aria-checked="${a[p.id] === o.id}" ${a[p.id] === o.id ? '' : 'tabindex="-1"'} data-parte="${p.id}" data-id="${o.id}"`;
     const titulo = p.tipo !== 'cor' && p !== aba.principal ? `<h3>${esc(p.nome)}</h3>` : '';
+    const dica = p === aba.principal && (p.dica || (coberta(p) && p.coberta.dica));
+    const frase = dica ? `<p class="dica">${esc(dica)}</p>` : '';
     if (p.tipo === 'cor') {
       // Cor do boné sem boné: fica no lugar, apagada, para as opções de baixo não pularem quando ele chega.
       const vazio = nada(aba.principal);
-      const apagada = vazio && vazio.id === a[aba.principal.id] ? 'disabled' : '';
-      return `<div class="cores ${p === aba.principal ? 'todas' : ''}" role="radiogroup" aria-label="${esc(p.nome)}">${p.opcoes.map((o) => `<button type="button" ${marca(o)} ${apagada} style="--c:${o.cor}" aria-label="${esc(o.nome)}"></button>`).join('')}</div>`;
+      const apagada = (vazio && vazio.id === a[aba.principal.id]) || coberta(aba.principal) ? 'disabled' : '';
+      return `${frase}<div class="cores ${p === aba.principal ? 'todas' : ''}" role="radiogroup" aria-label="${esc(p.nome)}">${p.opcoes.map((o) => `<button type="button" ${marca(o)} ${apagada} style="--c:${o.cor}" aria-label="${esc(o.nome)}"></button>`).join('')}</div>`;
     }
-    return `${titulo}<div class="grade" role="radiogroup" aria-label="${esc(p.nome)}">${p.opcoes.map((o) => `<button type="button" ${marca(o)}>${desenha({ ...a, ...p.sem, [p.id]: o.id }, { corte: p.corte || BUSTO })}<span>${esc(o.nome)}</span></button>`).join('')}</div>`;
+    return `${titulo}${frase}<div class="grade" role="radiogroup" aria-label="${esc(p.nome)}">${p.opcoes.map((o) => `<button type="button" ${marca(o)} ${coberta(p) ? 'disabled' : ''}>${desenha({ ...a, ...p.sem, [p.id]: o.id }, { corte: p.corte || BUSTO })}<span>${esc(o.nome)}</span></button>`).join('')}</div>`;
   }
 
   function pintaPalco() {

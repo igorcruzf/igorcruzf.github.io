@@ -325,7 +325,8 @@ já montou na Igoteca, em vez de fazer uma escolha própria:
   o avatar, e ele pode mudar no meio da partida: não guarde uma cópia;
 - o jogo com chapéu próprio (um quepe, uma coroa) pede `Avatar.desenha(a, { roupa, chapeu: true })` enquanto a pessoa está no
   cargo: o acessório dela sai só do desenho, e o que está guardado não muda;
-- a roupa é do jogo; o rosto é da pessoa. O avatar nunca muda por causa de um segredo;
+- sem `roupa`, a pessoa aparece com a que ela escolheu; o jogo com figurino (a nave, por exemplo) veste a dele, e o rosto é sempre o
+  da pessoa. O avatar nunca muda por causa de um segredo;
 - duas pessoas podem ter a mesma cor. Se o jogo precisa de uma cor para cada uma, quem chegou primeiro fica com a dela.
 
 **Cores.** Liste tudo o que divide a mesma tela (jogadores, times, tipos de lugar, peças) e não deixe tons parecidos em

@@ -52,8 +52,9 @@ Pergunte de uma vez só. O que vem abaixo já está decidido e não precisa ser 
 - O celular guarda segredo, sorteia, marca o tempo e conta pontos. Não faz pela mesa o que ela faz
   conversando (de quem é a vez de falar, se a dica valeu, quais respostas são iguais).
 - Se o original se joga mostrando algo (uma placa, uma carta), o celular vira esse objeto.
-- Uma pessoa confirmando basta. Nada de "todos prontos?". São duas exceções: no Sem eco, cada um confere a própria dica; no
-  Noite Feliz, a noite espera cada um ver o próprio papel, e quem organiza pode começar sem esperar.
+- Uma pessoa confirmando basta. Nada de "todos prontos?". No Sem eco, a mesa compara as dicas e chama quem adivinha sem
+  tocar em nada. A exceção é o Noite Feliz: a noite espera cada um ver o próprio papel, e quem organiza pode começar sem
+  esperar.
 - Se também fizer sentido jogar à distância, isso é uma opção da sala de espera, e o padrão continua sendo
   "Na mesa" (`sem-eco`, `efeito-manada`).
 

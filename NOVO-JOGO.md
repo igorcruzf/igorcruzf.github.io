@@ -332,6 +332,17 @@ já montou na Igoteca, em vez de fazer uma escolha própria:
   da pessoa. O avatar nunca muda por causa de um segredo;
 - duas pessoas podem ter a mesma cor. Se o jogo precisa de uma cor para cada uma, quem chegou primeiro fica com a dela.
 
+**O perfil de cada pessoa.** A Igoteca mostra a cada um quantas partidas jogou e venceu. O jogo só diz como a partida acabou, com
+`results: Regras.results` no `Base.game`:
+
+- `results(st)` devolve `null` enquanto a partida anda e também quando ela foi encerrada antes do fim. No fim, devolve
+  `{ by: { idDaPessoa: 'won' | 'lost' | 'tied' | 'played' } }`, com quem jogou e mais ninguém. É das regras, então vê o estado
+  inteiro, e tem teste (`test/resultados.test.js` de qualquer jogo);
+- só vale o que o celular sabe. No jogo sem vencedor, use `played`, e `score` com o placar da mesa (`sem-eco`, com `placar` no
+  bloco do `jogos.js`);
+- se a partida começa por outro evento que não `start` ou `restart`, diga em `begins` (`notas`);
+- não mostre nada disso no jogo. A hora de contar como foi é da mesa.
+
 **Cores.** Liste tudo o que divide a mesma tela (jogadores, times, tipos de lugar, peças) e não deixe tons parecidos em
 grupos diferentes: um jogador azul-claro some em cima do rio. Se a mesma cor tiver que voltar, mude bastante o tom e ponha um
 contorno claro. Confira também como fica para quem tem daltonismo, e deixe forma ou letra junto da cor.
@@ -367,7 +378,8 @@ de mentira. Além das regras do manual, teste:
 - `viewFor` não entrega o segredo a quem não pode ver, em nenhuma fase;
 - duas pessoas confirmando juntas contam uma vez;
 - gente sumindo, saindo e chegando em cada fase;
-- `finish` em cada fase: só quem organiza, sem vencedor, e a rodada em andamento não conta.
+- `finish` em cada fase: só quem organiza, sem vencedor, e a rodada em andamento não conta;
+- `results` no fim de verdade, com cada lado vencendo, e `null` no meio da partida e depois do `finish`.
 
 **Celulares simulados**, no `academia_boardgame_backend`. `lib/e2e/mesa-util.mjs` sobe a Igoteca, os jogos e um
 retransmissor local, e abre um navegador por pessoa. São três tipos de teste:

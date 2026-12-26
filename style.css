@@ -329,6 +329,31 @@ main, .topo, .rodape {
 .eu input { width: 100%; height: 50px; padding: 0 14px; border: 1.5px solid var(--linha); border-radius: 12px; background: #fff; color: var(--tinta); font: 600 18px var(--texto); }
 .eu .botao { justify-content: center; width: 100%; min-height: 50px; }
 .eu .onde { color: var(--tinta-2); font-size: 15px; }
+/* as partidas da pessoa (partidas.js): os números, os jogos e a ficha de saída, com a data carimbada */
+.partidas { display: grid; gap: 14px; margin-top: 6px; }
+.partidas h3 { margin: 0; }
+.partidas ul, .partidas ol { list-style: none; margin: 0; padding: 0; }
+.numeros { display: grid; grid-template-columns: repeat(3, 1fr); }
+.numeros li { display: grid; gap: 2px; font-size: 14px; font-weight: 600; color: var(--tinta-2); }
+.numeros li + li { padding-left: 16px; border-left: 1.5px solid var(--linha); }
+.numeros b { font-family: var(--titulo); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -0.02em; color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
+.por-jogo li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; border-top: 1.5px solid var(--linha); }
+.por-jogo li:last-child { border-bottom: 1.5px solid var(--linha); }
+.mini { display: block; width: 76px; border-radius: 7px; overflow: hidden; container-type: inline-size; font-style: normal; }
+.por-jogo b { display: block; font-size: 17px; line-height: 1.2; }
+.por-jogo small { display: block; font-size: 14px; font-weight: 500; color: var(--tinta-2); }
+.por-jogo strong { text-align: right; font-size: 19px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.por-jogo strong small { margin-top: 2px; font-size: 13px; }
+.saida { padding: 14px 16px 8px; border: 1.5px solid #D9C48F; border-radius: 6px; background: #FBEFC9; }
+.saida h4 { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #6E5A2E; }
+.saida li { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 40px; border-top: 1px solid #D9C48F; font-size: 16px; }
+.saida time { justify-self: start; padding: 0 3px; font-family: 'Courier New', Courier, monospace; font-weight: 700; font-size: 15px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--carimbo); transform: rotate(var(--t)); }
+.saida span { font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.saida em { font-style: normal; color: #5C4C28; }
+.saida .venceu { color: var(--tinta); }
+.saida button { min-height: 44px; padding: 0; border: 0; border-top: 1px solid #D9C48F; width: 100%; background: none; text-align: left; font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.saida.vazia { padding: 0 16px; background-image: repeating-linear-gradient(transparent 0 33px, #E6D5A4 33px 34px); }
+.saida.vazia p { color: #5C4C28; font-size: 16px; line-height: 34px; }
 /* a conta, para quem quer: a caixa embaixo do nome */
 .conta { display: grid; gap: 10px; padding: 16px; border: 1.5px solid var(--linha); border-radius: 16px; background: var(--papel); }
 .conta b { font-size: 18px; line-height: 1.2; }

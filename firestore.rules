@@ -16,9 +16,22 @@ service cloud.firestore {
         && d.em is int && d.em >= 0;
     }
 
+    // As partidas que a pessoa jogou, num texto só (partidas.js diz o formato).
+    function cabePartidas(d) {
+      return d.keys().hasOnly(['lista', 'em'])
+        && d.keys().hasAll(['lista', 'em'])
+        && d.lista is string && d.lista.size() <= 400000
+        && d.em is int && d.em >= 0;
+    }
+
     match /pessoas/{uid} {
       allow get, delete: if dona(uid);
       allow create, update: if dona(uid) && cabe(request.resource.data);
+    }
+
+    match /partidas/{uid} {
+      allow get, delete: if dona(uid);
+      allow create, update: if dona(uid) && cabePartidas(request.resource.data);
     }
   }
 }

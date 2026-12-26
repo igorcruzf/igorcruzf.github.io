@@ -1,13 +1,13 @@
 /*
- * voce.js — a folha da pessoa, na Igoteca: o avatar, o nome que ela usa em todos os jogos e, se ela quiser, a conta.
+ * voce.js — a folha da pessoa, na Igoteca: o avatar, o nome que ela usa em todos os jogos, as partidas dela e, se ela quiser, a conta.
  *
- * O avatar e o nome moram neste celular (avatar.js e o último nome das salas). A conta é opcional (conta.js), e entrar numa
- * partida não passa por aqui.
+ * O avatar, o nome e as partidas moram neste celular (avatar.js, o último nome das salas e partidas.js). A conta é opcional
+ * (conta.js), e entrar numa partida não passa por aqui.
  */
 (function () {
   'use strict';
 
-  const { Avatar, Salas } = window;
+  const { Avatar, Salas, Partidas } = window;
   const $voce = document.querySelector('#voce');
   const $eu = document.querySelector('#eu');
   if (!Avatar || !Salas || !$voce || !$eu) return; // sem eles, a Igoteca segue como sempre foi
@@ -19,6 +19,8 @@
     const p = Avatar.PARTES.find((x) => x.id === 'cor');
     return p.opcoes.find((o) => o.id === Avatar.completa(a).cor).cor;
   };
+  const jogou = () => !!Partidas && Partidas.lista().length > 0;
+  let todas = false; // a ficha das partidas está aberta inteira
   let apagando = false; // a pergunta antes de apagar a conta está aberta
 
   function desenhaBotao() {
@@ -36,14 +38,14 @@
 
   function caixaDaConta() {
     if (!Conta) return '<p class="onde">Aparece na mesa da turma e nos jogos com avatar. Fica guardado neste celular.</p>';
-    const { passo, email, aviso } = Conta.estado();
+    const { passo, email, aviso, partidas } = Conta.estado();
     const recado = `<p class="recado" role="status">${esc(aviso)}</p>`;
     if (apagando) {
-      return `<div class="conta"><b>Apagar a conta?</b><p>Some o login e o que está guardado nela: seu nome e seu avatar. Neste celular os dois continuam.</p>
+      return `<div class="conta"><b>Apagar a conta?</b><p>Some o login e o que está guardado nela: seu nome, seu avatar${partidas ? ' e suas partidas' : ''}. Neste celular tudo continua.</p>
         <button type="button" class="botao perigo" data-conta="apaga">Apagar de vez</button><button type="button" class="botao secundario" data-conta="fica">Ficar com a conta</button></div>`;
     }
     if (passo === 'dentro') {
-      return `<div class="conta"><div class="ligada">${G}<p><b>Conta ligada</b><small>${esc(email)}</small></p></div><p>Seu avatar e seu nome aparecem em todo aparelho em que você entrar.</p>${recado}
+      return `<div class="conta"><div class="ligada">${G}<p><b>Conta ligada</b><small>${esc(email)}</small></p></div><p>${partidas ? 'Seu avatar, seu nome e suas partidas' : 'Seu avatar e seu nome'} aparecem em todo aparelho em que você entrar.</p>${recado}
         <div class="links"><button type="button" data-conta="sai">Sair</button><button type="button" class="vermelho" data-conta="pergunta">Apagar conta</button></div></div>`;
     }
     if (passo === 'voltar') {
@@ -51,8 +53,8 @@
         <div class="links"><button type="button" data-conta="sai">Usar sem conta</button></div></div>`;
     }
     if (passo === 'entrando') return '<div class="conta" role="status"><b>Um instante…</b><p>Se a janela do Google abrir, termine por lá.</p></div>';
-    return `<div class="conta"><b>${Avatar.escolhido() ? 'Quer levar para outro celular?' : 'Já tem conta?'}</b><p>${Avatar.escolhido() ? 'Sem conta, seu avatar fica só neste aparelho. Ninguém precisa de conta para jogar.' : 'Entre, e o seu avatar vem junto. Ninguém precisa de conta para jogar.'}</p>${recado}${google()}
-      <small>A conta guarda seu nome na mesa, seu avatar e o básico do seu Google: e-mail, nome e foto. Do Google, nenhum jogador vê nada, e dá para apagar tudo quando quiser.</small></div>`;
+    return `<div class="conta"><b>${Avatar.escolhido() ? 'Quer levar para outro celular?' : 'Já tem conta?'}</b><p>${Avatar.escolhido() ? `Sem conta, seu avatar${jogou() ? ' e suas partidas ficam' : ' fica'} só neste aparelho. Ninguém precisa de conta para jogar.` : 'Entre, e o seu avatar vem junto. Ninguém precisa de conta para jogar.'}</p>${recado}${google()}
+      <small>A conta guarda seu nome na mesa, seu avatar, suas partidas (jogo, dia e resultado) e o básico do seu Google: e-mail, nome e foto. Do Google e das partidas, nenhum jogador vê nada, e dá para apagar tudo quando quiser.</small></div>`;
   }
 
   /** O avatar da conta e o deste celular são diferentes: a pessoa diz qual fica. */
@@ -79,7 +81,8 @@
       <div class="ficha-corpo">
         <h2 id="eu-titulo">Você na mesa</h2>
         <label>Seu nome<input name="nome" value="${esc(nome())}" maxlength="18" autocomplete="nickname" placeholder="Como te chamam?"></label>
-        <button type="button" class="botao" data-eu="monta">${Avatar.escolhido() ? 'Mudar avatar' : 'Montar meu avatar'}</button>
+        <button type="button" class="botao${Avatar.escolhido() ? ' secundario' : ''}" data-eu="monta">${Avatar.escolhido() ? 'Mudar avatar' : 'Montar meu avatar'}</button>
+        ${Partidas ? Partidas.desenha(todas) : ''}
         ${caixaDaConta()}
       </div>
       <button type="button" class="fechar" data-eu="fecha" aria-label="Fechar">×</button>`;
@@ -98,6 +101,7 @@
 
   function abreFolha() {
     apagando = false;
+    todas = false;
     desenhaFolha();
     if (!$eu.open) $eu.showModal();
     if (Conta) Conta.prepara().catch(() => {}); // a janela do Google só abre se já estiver tudo aqui na hora do toque
@@ -111,7 +115,7 @@
   }
 
   $voce.addEventListener('click', () => {
-    if (!Avatar.escolhido() && !(Conta && Conta.estado().passo !== 'fora')) return monta(); // a primeira vez vai direto ao que interessa
+    if (!Avatar.escolhido() && !jogou() && !(Conta && Conta.estado().passo !== 'fora')) return monta(); // a primeira vez vai direto ao que interessa
     abreFolha();
   });
 
@@ -129,6 +133,7 @@
     else if (!b) return;
     else if (b.dataset.conta) daConta[b.dataset.conta]();
     else if (b.dataset.escolhe) Conta.escolhe(b.dataset.escolhe);
+    else if (b.dataset.eu === 'todas' || b.dataset.eu === 'menos') { todas = b.dataset.eu === 'todas'; mudou(); $eu.querySelector('.saida button').focus({ preventScroll: true }); }
     else monta();
   });
   $eu.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.name === 'nome') $eu.close(); });
@@ -140,6 +145,7 @@
   }
   Avatar.ouve(mudou);
   if (Conta) Conta.ouve(mudou);
+  if (Partidas) Partidas.ouve(mudou);
 
   desenhaBotao();
 })();

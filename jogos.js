@@ -10,6 +10,7 @@
 // minutos:   quanto dura uma partida, mais ou menos
 // rota:      só para jogo que não usa ?sala=CODIGO no endereço da sala
 // capa:      nome de uma capa desenhada em mesa.js (função capa e CAPAS_CSS)
+// placar:    só para jogo sem vencedor: de quantos pontos é o placar da mesa ("9 de 13", no perfil da pessoa)
 // categorias: uma a três de IGOTECA_CATEGORIAS (abaixo). Jogo novo entra numa delas; só crie
 //             categoria nova se nenhuma servir de jeito nenhum.
 
@@ -34,6 +35,7 @@ window.IGOTECA_JOGOS = [
     tipo: 'coop',
     jogadores: [3, null],
     minutos: 20,
+    placar: 13,
     categorias: ['palavras'],
     resumo: 'Todo mundo escreve uma palavra de dica. Se duas forem iguais, as duas somem. Uma pessoa tenta adivinhar.',
     passos: [

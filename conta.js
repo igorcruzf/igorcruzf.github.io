@@ -1,33 +1,34 @@
 /*
- * conta.js — a conta da Igoteca, para quem quer o mesmo avatar em mais de um aparelho. É opcional, e jogar nunca passa por ela.
+ * conta.js — a conta da Igoteca, para quem quer o mesmo avatar e o mesmo perfil em mais de um aparelho. É opcional, e jogar nunca passa por ela.
  *
  * O celular manda: os jogos leem só o que está guardado nele (avatar.js e o último nome das salas). A conta é uma cópia, que a
  * página da Igoteca confere em segundo plano. Sem internet, sem conta ou sem configuração, tudo segue como estava.
  *
  * Entra com o Google, então ninguém cria senha. No banco fica um documento por pessoa, `pessoas/{uid}`: { nome, avatar, em }. Só ela lê
- * e muda (firestore.rules). O código do Firebase só é baixado por quem já ligou a conta ou abriu a folha da pessoa.
+ * e muda (firestore.rules). As partidas ficam em outro, `partidas/{uid}`: { lista, em }, para quem só mudou de avatar não ler nem gravar
+ * a lista inteira. O código do Firebase só é baixado por quem já ligou a conta ou abriu a folha da pessoa.
  *
  *   Conta.existe            há um projeto configurado (conta-config.js)?
- *   Conta.estado()          { passo, email, aviso, conflito }. passo: 'fora', 'entrando', 'escolher', 'dentro' ou 'voltar'
+ *   Conta.estado()          { passo, email, aviso, conflito, partidas }. partidas: a conta está guardando as partidas? passo: 'fora', 'entrando', 'escolher', 'dentro' ou 'voltar'
  *   Conta.prepara()         baixa o que o botão do Google precisa: a janela só abre se vier direto do toque
  *   Conta.entra()           abre a janela do Google e junta o que há na conta com o que há no celular
  *   Conta.escolhe('conta' | 'celular')   quando os dois têm avatares diferentes
  *   Conta.desiste()         fechou a pergunta sem escolher: continua sem conta
  *   Conta.sincroniza()      leva ou traz o que mudou desde a última vez
- *   Conta.sai()             o avatar e o nome continuam no celular
- *   Conta.apaga()           apaga o documento e o login. O avatar continua no celular
+ *   Conta.sai()             o avatar, o nome e as partidas continuam no celular
+ *   Conta.apaga()           apaga os documentos e o login. O avatar e as partidas continuam no celular
  *   Conta.ouve(fn)          chama fn a cada mudança de estado
  */
 (function () {
   'use strict';
 
-  const { Avatar, Salas } = window;
+  const { Avatar, Salas, Partidas } = window;
   const cfg = window.IGOTECA_CONTA;
   const ONDE = 'igoteca:conta';
   const VERSAO = '13.5.0';
 
   const ouvintes = new Set();
-  const est = { passo: 'fora', email: '', aviso: '', conflito: null };
+  const est = { passo: 'fora', email: '', aviso: '', conflito: null, partidas: false };
 
   // ---------------------------------------------------------------- o que o celular sabe da conta
   // { uid, email, em, nome }: de quem é, e como estavam o avatar e o nome na última vez que os dois lados ficaram iguais.
@@ -85,6 +86,28 @@
     if (d.nome && d.nome !== nome()) Salas.rememberName(d.nome);
   }
 
+  /**
+   * Junta as partidas da conta com as deste celular. Nenhuma some e nenhuma conta duas vezes, então não há o que perguntar. Se não
+   * der agora, o avatar e o nome já estão certos, e a próxima visita tenta de novo.
+   */
+  async function levaPartidas(k, uid) {
+    if (!Partidas) return false;
+    try {
+      const doc = k.F.doc(k.db, 'partidas', uid);
+      const d = await k.F.getDoc(doc);
+      let la = [];
+      try { la = d.exists() ? Partidas.limpa(JSON.parse(d.data().lista)) : []; } catch { /* veio estragada: fica a do celular */ }
+      const todas = Partidas.junta(la, Partidas.para(uid));
+      const tem = new Set(la.map((m) => m[0]));
+      if (todas.some((m) => !tem.has(m[0]))) await k.F.setDoc(doc, { lista: JSON.stringify(todas), em: Date.now() });
+      Partidas.guarda(todas, uid);
+      return true;
+    } catch (e) {
+      console.warn('Igoteca: as partidas não foram para a conta agora.', e && e.code);
+      return false;
+    }
+  }
+
   const igual = (x, y) => x.nome === y.nome && !!x.a === !!y.a && (!x.a || (x.em === y.em && Avatar.igual(x.a, y.a)));
 
   /** Os dois lados ficam com `d`, e o celular anota que é ali que estão iguais. */
@@ -92,6 +115,7 @@
     desce(d);
     const agora = daqui();
     if (!dela || !igual(agora, dela)) await sobe(k, u.uid, agora);
+    est.partidas = await levaPartidas(k, u.uid);
     poe({ uid: u.uid, email: u.email || '', em: agora.em, nome: agora.nome });
     muda({ passo: 'dentro', email: u.email || '', conflito: null });
   }
@@ -200,11 +224,14 @@
       if (!u) throw Object.assign(new Error('sem login'), { code: 'sem-login' });
       // apagar o login pede uma entrada recente. A janela vem antes de tudo: se a pessoa desistir, nada foi apagado
       if (confirma || !(Math.abs(Date.now() - Date.parse(u.metadata.lastSignInTime)) < 4 * 60000)) await k.U.reauthenticateWithPopup(u, k.google);
+      // as partidas primeiro: se falhar, a conta continua lá, e a pessoa tenta de novo. Banco que ainda não aceita partidas não tem nenhuma
+      await k.F.deleteDoc(k.F.doc(k.db, 'partidas', u.uid)).catch((e) => { if (est.partidas || e.code !== 'permission-denied') throw e; });
       await k.F.deleteDoc(onde(k, u.uid));
       await k.U.deleteUser(u);
       confirma = false;
       poe(null);
-      muda({ passo: 'fora', email: '', conflito: null, aviso: 'Conta apagada. Seu avatar continua neste celular.' });
+      if (Partidas) Partidas.solta();
+      muda({ passo: 'fora', email: '', conflito: null, partidas: false, aviso: 'Conta apagada. Seu avatar e suas partidas continuam neste celular.' });
       return true;
     } catch (e) {
       confirma = !!e && e.code === 'auth/requires-recent-login';
@@ -226,6 +253,8 @@
   if (!cfg || !Avatar || !Salas) return;
 
   Avatar.ouve(() => { if (le()) sincroniza(); });
+  // uma partida acabou num jogo aberto em outra aba. Aqui, quem muda a lista é a própria conta
+  window.addEventListener('storage', (e) => { if (e.key === 'igoteca:partidas' && le()) sincroniza(); });
   if (base) {
     // depois que a estante abriu: a conta não disputa a internet com ela
     const quando = window.requestIdleCallback ? (fn) => window.requestIdleCallback(fn, { timeout: 3000 }) : (fn) => setTimeout(fn, 800);

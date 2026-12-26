@@ -9,6 +9,8 @@
  *   tela      a tela do meio da mesa, para o jogo que tem uma (a opção `table`)
  *   avatar    o avatar de cada pessoa da sala: vai em toda sala, para a aba "Mesa", e às telas do jogo que usa (a opção
  *             `avatar`, com o /avatar.js)
+ *   perfil    cada partida que chega ao fim fica anotada no celular, com o resultado da pessoa (a opção `results`). Quem mostra
+ *             é a Igoteca (partidas.js): aqui não aparece nada
  *
  * O jogo carrega este arquivo no <head>, depois do /mesa.js, e diz só o que é dele:
  *
@@ -274,6 +276,46 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
     },
   });
 
+  const RESULTS = { won: 'v', lost: 'd', tied: 'e', played: 'j' }; // como fica anotado: vitória, derrota, empate, jogou
+  const MATCHES_KEPT = 12;
+
+  /**
+   * As últimas partidas da sala e como acabaram, ao lado do estado do jogo. Ficam na sala, e não só no celular, para quem estava
+   * com a tela apagada no fim: ao voltar, ele refaz a sala desde o começo e encontra o resultado, mesmo com outra partida andando.
+   *
+   * O id da partida é o do evento que a começou, igual em todos os celulares: a mesma nunca conta duas vezes. O primeiro
+   * resultado vale: quem entra na sala com o placar na tela não jogou.
+   */
+  const withMatches = (rules, { results, begins = ['start', 'restart'] }) => (!results ? rules : {
+    ...rules,
+    setup: (options, ctx) => ({ ...rules.setup(options, ctx), partidas: [] }),
+    apply(st, ev, ctx) {
+      rules.apply(st, ev, ctx);
+      if (begins.includes(ev.type)) st.partidas = [...st.partidas.filter((m) => m.end), { id: ev.id, ts: ev.ts, end: null }].slice(-MATCHES_KEPT);
+      const m = st.partidas[st.partidas.length - 1];
+      if (!m || m.end) return;
+      try { m.end = results(st, ctx.roster) || null; } catch (e) { console.error(e); } // o perfil nunca atrapalha a partida
+    },
+  });
+
+  /** Anota no celular as partidas desta pessoa: [id, jogo, quando, resultado, pontos]. O formato está em partidas.js. */
+  function saveMatches(list) {
+    try {
+      const book = JSON.parse(localStorage.getItem('igoteca:partidas')) || {};
+      const l = Array.isArray(book.l) ? book.l : [];
+      const at = new Map(l.map((m, i) => [m[0], i]));
+      let news = false;
+      for (const m of list) {
+        const i = at.get(m[0]);
+        if (i !== undefined && String(l[i]) === String(m)) continue;
+        news = true;
+        if (i === undefined) l.push(m);
+        else l[i] = m;
+      }
+      if (news) localStorage.setItem('igoteca:partidas', JSON.stringify({ ...book, l }));
+    } catch { /* aba anônima ou sem espaço: só não anota */ }
+  }
+
   /**
    * Obrigatórias:
    *   game      as regras: { id, version, maxPlayers, setup, apply }
@@ -313,11 +355,15 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
    *   avatar    true: as telas do jogo mostram o avatar de cada pessoa (carregue o /avatar.js antes deste arquivo). Elas recebem
    *             `st.avatars[id]`, de todo mundo, para o Avatar.desenha(); a tela inicial mostra o da pessoa com avatarBox(),
    *             e a bolinha de cada um, na partida, leva o rosto com faceOf(pessoa)
+   *   results   (estado, roster) => como a partida acabou, ou null se ela ainda não chegou ao fim ou foi encerrada antes:
+   *             { by: { idDaPessoa: 'won' | 'lost' | 'tied' | 'played' }, score }. `played` é o jogo sem vencedor, e `score`, o
+   *             placar da mesa nele. Recebe o estado das regras, e não a `view`. É o que vai para o perfil de cada pessoa
+   *   begins    os eventos que começam uma partida, se não são só 'start' e 'restart'
    *   box       classe da caixa de papel do jogo, para a tela inicial ('panel')
    */
   function game(c) {
     const Avatar = c.avatar && window.Avatar; // sem o /avatar.js (falha de rede), o jogo abre sem avatares escolhidos
-    const GAME = withAvatars(c.game);
+    const GAME = withAvatars(withMatches(c.game, c));
     const own = c.own || (() => ({}));
     const $app = document.getElementById('app');
     const params = new URLSearchParams(location.search);
@@ -342,6 +388,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       openedAt: 0, // quando esta página abriu a sala
       avatarSent: '', // o avatar que esta página já mandou para a sala
       avatarTimer: 0,
+      noted: '', // as partidas que esta página já anotou para o perfil
       pending: false, // tem novidade esperando a pessoa soltar o que arrasta
       ...own(),
     };
@@ -431,7 +478,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       if (window.Mesa) Mesa.desconecta();
       if (S.room) S.room.close();
       const { name, code } = S.drafts;
-      Object.assign(S, { room: null, state: null, onScreen: null, joining: null, claim: null, avatarSent: '', drafts: { name, code } }, own());
+      Object.assign(S, { room: null, state: null, onScreen: null, joining: null, claim: null, avatarSent: '', noted: '', drafts: { name, code } }, own());
       if (c.closed) c.closed();
     }
 
@@ -479,7 +526,24 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       }
       S.state = cur.player && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, ...(c.table && { hasScreen: !!room.hasScreen }), ...avatarsOf(cur) } : null;
       render();
-      if (cur.player && cur.state) sendAvatar(cur);
+      if (cur.player && cur.state) {
+        sendAvatar(cur);
+        noteMatches(cur);
+      }
+    }
+
+    // ---------- perfil ----------
+
+    /** As partidas que acabaram e em que esta pessoa jogou ficam no celular. Nada disso aparece no jogo nem vai para a sala. */
+    function noteMatches(cur) {
+      const list = (cur.state.partidas || []).flatMap(({ id, ts, end }) => {
+        const how = end && RESULTS[end.by[cur.player.id]];
+        return how ? [[id, GAME.id, ts, how, ...(Number.isInteger(end.score) ? [end.score] : [])]] : [];
+      });
+      const text = JSON.stringify(list);
+      if (text === S.noted) return;
+      S.noted = text;
+      saveMatches(list);
     }
 
     // ---------- avatares ----------

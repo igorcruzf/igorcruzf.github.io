@@ -61,17 +61,30 @@ que usam o `base.js`, também nos que não têm a opção.
 
 O id de cada peça fica guardado nos celulares: depois de publicado, não muda nem some. Peça nova pode entrar.
 
+## O perfil (`partidas.js`)
+
+Na folha da pessoa, "Suas partidas" mostra quantas ela jogou e venceu, em cada jogo e no total. Só ela vê, e funciona sem conta.
+
+- Quem anota é o `base.js`, no celular de cada um (`igoteca:partidas` no `localStorage`), quando a partida chega ao fim. No jogo
+  não aparece nada, e nada a mais passa pela sala. Encerrada antes do fim, a partida não conta para ninguém.
+- O jogo diz como acabou na opção `results` do `base.js` (o `NOVO-JOGO.md` explica). Os doze jogos com sala usam. A Academia, que
+  tem sala própria, o Duvido e os modos de um celular só não anotam: neles, o celular não sabe quem jogou ou quem venceu.
+- O id de cada partida é o mesmo em todos os celulares da mesa. Por isso juntar duas listas nunca conta a mesma duas vezes, e
+  quem estava com a tela apagada no fim recebe o resultado quando volta à sala.
+- O formato guardado está no começo do `partidas.js`. Depois de publicado, só acrescente.
+
 ## A conta (`conta.js`), para quem quer
 
-Serve para ter o mesmo avatar e o mesmo nome em mais de um aparelho. Ninguém precisa dela para jogar, e nenhum jogo sabe que
+Serve para ter o mesmo avatar, o mesmo nome e as mesmas partidas em mais de um aparelho. Ninguém precisa dela para jogar, e nenhum jogo sabe que
 ela existe: eles leem só o celular. A página da Igoteca confere a conta em segundo plano e, sem internet, deixa para a próxima.
 
 - Entra com o Google, então não há senha. O login é do Firebase Authentication, e o banco, do Firestore, no plano sem custo.
-- Cada pessoa tem um documento, `pessoas/{uid}`, com `nome`, `avatar` e `em` (quando mudou). As regras de acesso estão em
-  `firestore.rules`: cada uma só lê, muda e apaga o dela, e ninguém lista ninguém. Mudou o arquivo, cole-o no console do Firebase.
+- Cada pessoa tem dois documentos: `pessoas/{uid}`, com `nome`, `avatar` e `em` (quando mudou), e `partidas/{uid}`, com a
+  `lista` das partidas e `em`. As regras de acesso estão em `firestore.rules`: cada uma só lê, muda e apaga os dela, e ninguém
+  lista ninguém. Mudou o arquivo, cole-o no console do Firebase antes de publicar a página que precisa dele.
 - `conta-config.js` diz qual é o projeto. A configuração é pública; chave privada ou de conta de serviço nunca entra no
   repositório. Enquanto for `null`, a Igoteca nem fala de conta.
-- "Apagar conta" some com o documento e com o login. O avatar continua no celular.
+- "Apagar conta" some com os documentos e com o login. O avatar e as partidas continuam no celular.
 
 ## Testes
 

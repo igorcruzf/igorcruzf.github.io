@@ -345,7 +345,8 @@ existe lá: `h`, `ask`, `toast`, `rest`, `resting`. A cada redesenho, chama `Mes
 
 A aba "Mesa" aparece sozinha na borda da tela: quem está, convite com QR code, trocar de jogo levando a turma,
 voltar para a Igoteca, passar a organização e votar para tirar alguém. O `base.js` já liga o jogo a ela, inclusive a
-chegada da turma que veio de outro jogo. O jogo só diz:
+chegada da turma que veio de outro jogo. O rosto do avatar de cada pessoa também sai sozinho, na aba e na cena de troca, mesmo no
+jogo que não usa a opção `avatar`: o `base.js` leva os avatares em toda sala. Quem nunca teve um aparece com a inicial. O jogo só diz:
 
 - `rules: () => HTML`: o "Como se joga" que ela abre no meio da partida. É o mesmo texto da tela inicial, sem o passo de
   entrar na sala, e sai igual em todos os celulares;

@@ -125,6 +125,7 @@
           goto: idaParaMesa(),
           passe: c.hostPass,
           perto: (id) => c.online.has(id),
+          avatares: c.state && c.state.avatares,
         };
       },
       waitAtLeast: (ms) => r.waitAtLeast(ms),

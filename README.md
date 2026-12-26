@@ -56,7 +56,8 @@ Cada pessoa monta um avatar uma vez e joga com ele em todos os jogos. Ele fica g
 
 O `avatar.js` tem as peças, o desenho, o que fica guardado e a folha de montar, que abre por cima de qualquer página. Na
 Igoteca, `voce.js` é o botão do canto, com o avatar e o nome da pessoa. O jogo que usa os avatares liga a opção `avatar` do
-`base.js`; os outros seguem como eram. O avatar passa pela sala, e nada mais da pessoa passa.
+`base.js`. O avatar passa por toda sala, e nada mais da pessoa passa: a aba "Mesa" mostra o rosto de cada um em todos os jogos
+que usam o `base.js`, também nos que não têm a opção.
 
 O id de cada peça fica guardado nos celulares: depois de publicado, não muda nem some. Peça nova pode entrar.
 

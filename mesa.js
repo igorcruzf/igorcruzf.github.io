@@ -7,6 +7,7 @@
  *   sorteio   "escolhe um pra gente" (também usado na página da Igoteca).
  *
  *   aba       "Mesa", na borda da tela, igual em todos os jogos e em qualquer momento da partida.
+ *   rostos    o avatar de cada pessoa, na aba e na cena, quando a sala sabe (o base.js leva em todas).
  *
  * Cada jogo carrega este arquivo no <head> (todos moram no mesmo endereço) e chama:
  *
@@ -699,12 +700,14 @@ dialog { font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-seri
 .gente .eu i { box-shadow: 0 0 0 .7cqi #FFF6E4, 0 0 0 1.7cqi #FFC93C, 0 1.6cqi 2.4cqi rgba(0, 0, 0, .45); }
 .gente span { position: absolute; top: calc(var(--d) / 2 + 1.2cqi); left: -13cqi; width: 26cqi; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, .8), 0 0 6px rgba(0, 0, 0, .6); }
 .gente .cima span { top: auto; bottom: calc(var(--d) / 2 + 1.2cqi); }
+.gente .rosto { display: block; padding: .8cqi; }
 .indo .gente i { animation: senta .4s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.1s + var(--i) * 45ms); }
 @keyframes senta { from { transform: scale(0); } }
 .indo.partindo .gente i { animation: pula .5s ease-in-out both; animation-delay: calc(var(--i) * 25ms); }
 @keyframes pula { 40% { transform: translateY(-5cqi) scale(1.06); } }
 .chegando .gente li:not(.aqui) i { background: rgba(0, 0, 0, .22); color: rgba(255, 241, 221, .6); box-shadow: 0 0 0 .5cqi rgba(255, 241, 221, .28); }
 .chegando .gente li:not(.aqui) span { opacity: .6; }
+.chegando .gente li:not(.aqui) em { filter: grayscale(.8); opacity: .45; }
 .chegando .gente li.aqui i { animation: senta .45s cubic-bezier(.2, 1.6, .4, 1); }
 h2:focus { outline: none; }
 .cena h2 { font-size: 17px; font-weight: 600; color: #E9D3AE; }
@@ -746,6 +749,10 @@ h2:focus { outline: none; }
 button.pessoa { border-color: #9A6A40; }
 button.pessoa:active { background: #EFE3CC; }
 .pessoa i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #1D1207; font-style: normal; font-weight: 800; }
+/* o rosto do avatar, com a cor da pessoa em volta */
+.rosto em { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.rosto svg { display: block; width: 100%; height: 100%; }
+.pessoa .rosto { display: block; width: 40px; height: 40px; margin: -2.5px 0 -2.5px -1px; padding: 2.5px; }
 .pessoa span { min-width: 0; }
 .pessoa b, .pessoa small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pessoa small { font-size: 13px; color: #5E564A; }
@@ -840,7 +847,8 @@ button.pessoa:active { background: #EFE3CC; }
   /**
    * Liga a Mesa na sala aberta. `fonte` é uma Salas.Room, ou um objeto { subscribe, ver, ir, cancela,
    * passa, kickStatus, voteKick } para quem tem a própria sincronização (o Academia). `lembrete: false`:
-   * a página mostra do jeito dela para onde a mesa foi (a Igoteca). No painel, `nota(quem)` é o que o
+   * a página mostra do jeito dela para onde a mesa foi (a Igoteca). `ver()` pode trazer `avatares`, { id: avatar }, de quem
+   * se sabe: os outros aparecem com a inicial. No painel, `nota(quem)` é o que o
    * jogo escreve ao lado do nome (o time, por exemplo), e `opcoes()` são botões dele, que só aparecem para
    * quem organiza: [{ texto, faz }]. `regras()` é o "Como se joga" que abre no meio da partida (veja "regras",
    * embaixo). Sem isso, valem os passos da estante; com `null`, o jogo já tem uma ajuda própria, e a Mesa não repete.
@@ -860,6 +868,7 @@ button.pessoa:active { background: #EFE3CC; }
         goto: c.goto || null,
         passe: c.hostPass || null,
         perto: (id) => c.online.has(id),
+        avatares: c.state && c.state.avatares, // o base.js guarda, em toda sala
       };
     });
     const ir = fonte.ir || ((jogo, code) => fonte.goTo(jogo, code));
@@ -933,6 +942,7 @@ button.pessoa:active { background: #EFE3CC; }
     mostraAba();
     confereOrganiza(sala.ver());
     const v = sala.ver();
+    if (v.avatares && Object.keys(v.avatares).length) buscaAvatar();
     confereEspera(v);
     if (viagem) { confereChegada(v); return; }
     const saiu = sala.dentro && !v.eu; // me tiraram, ou saí em outro aparelho
@@ -995,6 +1005,37 @@ button.pessoa:active { background: #EFE3CC; }
     return `<button type="button" class="${esc(classe)}" style="flex:1 0 100%" data-mesa-passa="${esc(id)}">Passar a organização</button>`;
   }
 
+  // ---------------------------------------------------------------- rostos
+
+  const CABECA = { corte: '-28.5 -103 58 58', roupa: () => ({ tronco: '', braco: '', perna: '' }) }; // o mesmo recorte do faceOf() do base.js
+  const avatarDe = (v, id) => (v.avatares && v.avatares[id]) || null;
+  const rosto = (a) => `<em>${window.Avatar.desenha(a, CABECA)}</em>`;
+
+  /** A bolinha de uma pessoa: o rosto do avatar dela, ou a inicial de quem não se sabe. A cor é a do lugar na mesa. */
+  const bolinha = (nome, a) => (a && window.Avatar ? `<i class="rosto">${rosto(a)}</i>` : `<i>${esc(inicial(nome))}</i>`);
+
+  let buscandoAvatar = false;
+  /**
+   * Quem desenha é o /avatar.js, e o jogo que não usa avatares não carrega esse arquivo: ele vem quando a sala tem o de
+   * alguém. Até chegar (ou se não chegar), vale a inicial.
+   */
+  function buscaAvatar() {
+    if (window.Avatar || buscandoAvatar) return;
+    buscandoAvatar = true;
+    const pronto = () => { pintaCena(); novidade(); };
+    const traz = () => {
+      if (window.Avatar) { pronto(); return; } // o próprio jogo carregou
+      const s = document.createElement('script');
+      s.src = `${BASE}avatar.js`;
+      s.onload = pronto;
+      s.onerror = () => { s.remove(); setTimeout(() => { buscandoAvatar = false; }, 20000); }; // sem rede: tenta mais tarde
+      document.head.appendChild(s);
+    };
+    // Este arquivo roda no <head>, antes do /avatar.js do jogo que tem um: dois na página, cada um guardaria o seu.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', traz, { once: true });
+    else traz();
+  }
+
   // ---------------------------------------------------------------- pessoas
 
   const todos = (v) => v.todos || v.gente;
@@ -1016,9 +1057,9 @@ button.pessoa:active { background: #EFE3CC; }
 
   const listaDeGente = (v) => `<ul class="turma" aria-label="Quem está na mesa">${todos(v).map((p, i) => {
     const nota = notaDe(v, p);
-    const dentro = `<i style="--c:${CORES[i % CORES.length]}">${esc(inicial(p.name))}</i><span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
+    const dentro = `${bolinha(p.name, avatarDe(v, p.id))}<span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
     const mexe = p.id !== v.eu.id && (sala.votos || podePassar(v, p.id));
-    return `<li${sumiu(v, p) ? ' class="longe"' : ''}>${mexe ? `<button type="button" class="pessoa" data-faz="pessoa" data-id="${esc(p.id)}">${dentro}</button>` : `<div class="pessoa">${dentro}</div>`}</li>`;
+    return `<li style="--c:${CORES[i % CORES.length]}"${sumiu(v, p) ? ' class="longe"' : ''}>${mexe ? `<button type="button" class="pessoa" data-faz="pessoa" data-id="${esc(p.id)}">${dentro}</button>` : `<div class="pessoa">${dentro}</div>`}</li>`;
   }).join('')}</ul>`;
 
   /** Uma pessoa da mesa: passar a organização para ela, ou votar para tirar quem foi embora. */
@@ -1118,7 +1159,7 @@ button.pessoa:active { background: #EFE3CC; }
     const eraEu = organizo();
     const opcoes = opcoesDoJogo();
     const mexe = todos(c).length > 1 && (sala.votos || eraEu);
-    const retrato = () => { const x = sala.ver(); return JSON.stringify([todos(x).map((p) => [p.name, notaDe(x, p), sumiu(x, p)]), organizo(), x.goto && x.goto.id, opcoesDoJogo().map((o) => o.texto)]); };
+    const retrato = () => { const x = sala.ver(); return JSON.stringify([todos(x).map((p) => [p.name, notaDe(x, p), sumiu(x, p), avatarDe(x, p.id)]), !!window.Avatar, organizo(), x.goto && x.goto.id, opcoesDoJogo().map((o) => o.texto)]); };
     const antes = retrato();
     abreFolha(`
       ${cabeca('Mesa')}
@@ -1411,7 +1452,7 @@ button.pessoa:active { background: #EFE3CC; }
   let preparando = false;
   let relogio = 0;
 
-  /** A mesa com a capa no meio e as pessoas em volta. `gente`: [{ name, eu }]. */
+  /** A mesa com a capa no meio e as pessoas em volta. `gente`: [{ name, eu, a }], e `a` é o avatar, se a sala sabia. */
   function palco(jogo, gente) {
     const n = gente.length;
     const d = n <= 8 ? 13 : n <= 12 ? 11 : 8.6;
@@ -1422,9 +1463,20 @@ button.pessoa:active { background: #EFE3CC; }
         <div class="carta"><div class="capa-moldura">${capa(jogo)}</div></div>
         <ul class="gente">${gente.map((p, i) => {
           const a = (360 * i) / n + (n === 2 ? 90 : 0);
-          return `<li class="${p.eu ? 'eu' : ''}${a < 50 || a > 310 ? ' cima' : ''}" style="--a:${a}deg;--i:${i};--c:${CORES[i % CORES.length]}"><i>${esc(inicial(p.name))}</i>${n <= 8 ? `<span>${esc(p.name)}</span>` : ''}</li>`;
+          return `<li class="${p.eu ? 'eu' : ''}${a < 50 || a > 310 ? ' cima' : ''}" style="--a:${a}deg;--i:${i};--c:${CORES[i % CORES.length]}">${bolinha(p.name, p.a)}${n <= 8 ? `<span>${esc(p.name)}</span>` : ''}</li>`;
         }).join('')}</ul>
       </div>`;
+  }
+
+  /** O /avatar.js chegou com a cena já aberta: troca as iniciais, sem recomeçar as animações. */
+  function pintaCena() {
+    const { gente } = partida || viagem || {};
+    if (!window.Avatar || !gente || !cena || !cena.open) return;
+    cena.querySelectorAll('.gente li > i').forEach((el, i) => {
+      if (!gente[i] || !gente[i].a || el.className) return;
+      el.className = 'rosto';
+      el.innerHTML = rosto(gente[i].a);
+    });
   }
 
   function abreCena(html, classe) {
@@ -1465,7 +1517,7 @@ button.pessoa:active { background: #EFE3CC; }
       const souEu = g.by === v.eu.id;
       const puxou = v.gente.find((p) => p.id === g.by);
       const quem = puxou ? puxou.name : 'A mesa';
-      const gente = v.gente.map((p) => ({ name: p.name, eu: p.id === v.eu.id }));
+      const gente = v.gente.map((p) => ({ name: p.name, eu: p.id === v.eu.id, a: avatarDe(v, p.id) }));
       partida = { id: g.id, g, j, quem, souEu, gente, foi: false };
       if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
       const fez = j === IGOTECA ? (souEu ? 'Você chamou todo mundo para a' : `${esc(quem)} chamou todo mundo para a`) : souEu ? 'Você puxou da estante' : `${esc(quem)} puxou da estante`;
@@ -1537,6 +1589,7 @@ button.pessoa:active { background: #EFE3CC; }
       <p class="recado" role="status" data-recado>Arrumando a mesa…</p>
       <button class="botao guardado" data-faz="entendi">Ver a ${t.para === IGOTECA.id ? 'mesa' : 'sala'}</button>`, 'chegando');
     viagem = { ...t, desde: Date.now(), conectou: false, entrei: 0, completa: 0 };
+    if (t.gente.some((p) => p.a)) buscaAvatar();
     relogio = setInterval(() => {
       if (!viagem) return;
       if (sala) confereChegada(sala.ver());
@@ -1722,7 +1775,7 @@ button.pessoa:active { background: #EFE3CC; }
       if (!j || !v.eu) return;
       const puxou = v.gente.find((p) => p.id === v.goto.by);
       // Quem trocou e recarregou no meio do caminho ainda precisa abrir a sala nova.
-      leva(j, v.goto.code, { cria: fuiEu(v.goto), quem: puxou ? puxou.name : 'a mesa', nome: v.eu.name, gente: [{ name: v.eu.name, eu: true }], ts: v.goto.ts }, 0);
+      leva(j, v.goto.code, { cria: fuiEu(v.goto), quem: puxou ? puxou.name : 'a mesa', nome: v.eu.name, gente: [{ name: v.eu.name, eu: true, a: avatarDe(v, v.eu.id) }], ts: v.goto.ts }, 0);
     },
     dispensa() {
       if (lembrete.dataset.id) dispensados.add(lembrete.dataset.id);

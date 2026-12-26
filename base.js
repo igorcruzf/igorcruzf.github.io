@@ -7,7 +7,8 @@
  *   partida   ocupa a tela em pé, deitada e no computador, sem rolar a página
  *   aba Mesa  "Como se joga", para todo mundo, e "Encerrar a partida", para quem organiza
  *   tela      a tela do meio da mesa, para o jogo que tem uma (a opção `table`)
- *   avatar    o avatar de cada pessoa da sala, para o jogo que usa (a opção `avatar`, com o /avatar.js)
+ *   avatar    o avatar de cada pessoa da sala: vai em toda sala, para a aba "Mesa", e às telas do jogo que usa (a opção
+ *             `avatar`, com o /avatar.js)
  *
  * O jogo carrega este arquivo no <head>, depois do /mesa.js, e diz só o que é dele:
  *
@@ -251,16 +252,25 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
 
   // ---------------------------------------------------------------- o jogo
 
+  /** Só o que tem cara de avatar. A mesma conta do Avatar.limpa: o jogo que não desenha avatares não carrega o /avatar.js. */
+  function cleanAvatar(a) {
+    const r = {};
+    if (!a || typeof a !== 'object') return r;
+    for (const k of Object.keys(a).sort().slice(0, 40)) if (/^[a-z][a-zA-Z]{0,19}$/.test(k) && typeof a[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(a[k])) r[k] = a[k];
+    return r;
+  }
+
   /**
-   * O jogo com avatares: cada celular manda o seu, uma vez, e a sala guarda junto do estado. As regras do jogo não veem
-   * nada disso, e quem está com a página antiga só não vê os avatares.
+   * Os avatares vão em toda sala: cada celular manda o seu, uma vez, e a sala guarda junto do estado. A aba "Mesa" mostra
+   * (mesa.js), e o jogo com a opção `avatar` também. As regras do jogo não veem nada disso, e quem está com a página
+   * antiga só não vê os avatares.
    */
   const withAvatars = (rules) => ({
     ...rules,
     setup: (options, ctx) => ({ ...rules.setup(options, ctx), avatares: {} }),
     apply(st, ev, ctx) {
       if (ev.type !== 'avatar') return rules.apply(st, ev, ctx);
-      st.avatares[ev.by] = window.Avatar.limpa(ev.data && ev.data.a);
+      st.avatares[ev.by] = cleanAvatar(ev.data && ev.data.a);
     },
   });
 
@@ -300,14 +310,14 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
    *   closed    () a sala fechou: pare os relógios do jogo
    *   table     (st) => HTML da tela do meio da mesa: um tablet, uma TV ou um celular a mais, que mostra a partida para
    *             a mesa inteira e não é de ninguém (veja "tela do meio da mesa", embaixo). Precisa do salas.js 1.3
-   *   avatar    true: a sala leva o avatar de cada pessoa (carregue o /avatar.js antes deste arquivo). As telas recebem
+   *   avatar    true: as telas do jogo mostram o avatar de cada pessoa (carregue o /avatar.js antes deste arquivo). Elas recebem
    *             `st.avatars[id]`, de todo mundo, para o Avatar.desenha(); a tela inicial mostra o da pessoa com avatarBox(),
    *             e a bolinha de cada um, na partida, leva o rosto com faceOf(pessoa)
    *   box       classe da caixa de papel do jogo, para a tela inicial ('panel')
    */
   function game(c) {
     const Avatar = c.avatar && window.Avatar; // sem o /avatar.js (falha de rede), o jogo abre sem avatares escolhidos
-    const GAME = Avatar ? withAvatars(c.game) : c.game;
+    const GAME = withAvatars(c.game);
     const own = c.own || (() => ({}));
     const $app = document.getElementById('app');
     const params = new URLSearchParams(location.search);
@@ -480,6 +490,18 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
     });
 
     /**
+     * O avatar deste celular, ou null. O jogo que não usa avatares só manda o que a pessoa já tem (montou, ou ganhou na
+     * Igoteca ou em outro jogo): aqui ela não vê o dela, e não vale sortear um sem ela saber.
+     */
+    function myAvatar() {
+      if (Avatar) return Avatar.guardado().a;
+      try {
+        const a = cleanAvatar(JSON.parse(localStorage.getItem('igoteca:avatar')).a);
+        return Object.keys(a).length ? a : null;
+      } catch { return null; }
+    }
+
+    /**
      * Manda o meu, ao entrar e quando ele muda. Só uma vez cada: com a mesma pessoa em dois aparelhos, cada um com um
      * avatar, um ficaria trocando o do outro sem parar.
      *
@@ -487,8 +509,8 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
      * ausente já traz a pessoa de volta, mas o celular que não conhece os avatares recusa esta, e só ele ficaria sem saber.
      */
     function sendAvatar(cur) {
-      if (!Avatar) return;
-      const { a } = Avatar.guardado();
+      const a = myAvatar();
+      if (!a) return;
       const text = JSON.stringify(a);
       if (text === S.avatarSent) return;
       const known = JSON.stringify(cur.state.avatares[cur.player.id]) === text;

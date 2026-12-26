@@ -33,6 +33,7 @@
   const DOUBLE_MS = 450; // até quando o segundo toque ainda é resto do primeiro
   const DOUBLE_PX = 24;
   const RESUME_MS = 12 * 60 * 60 * 1000;
+  const SYNC_MS = 3000; // conectado há este tempo, quem voltou para a sala já recebeu dos outros o que perdeu
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   // Estes não esperam a fase assentar: não mexem na partida, ou são sempre seguros.
   const ANYTIME = ['mode', 'share', 'leave', 'cancelSearch', 'reload', 'resume', 'claim', 'claimCancel', 'tableOn', 'tableNew', 'tableOff', 'tableFull', 'tableHere', 'rules', 'avatarEdit'];
@@ -76,6 +77,8 @@
 :where(.avatar-face svg) { display: block; width: 100%; height: 100%; }
 :where(.avatar-text) { display: grid; gap: 2px; }
 :where(.avatar-go) { text-decoration: underline; text-underline-offset: 3px; }
+:where(.avatar-dot) { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+:where(.avatar-dot svg) { display: block; width: 100%; height: 100%; }
 
 html #toast {
   position: fixed; top: calc(12px + env(safe-area-inset-top)); right: auto; bottom: auto; left: 50%;
@@ -298,7 +301,8 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
    *   table     (st) => HTML da tela do meio da mesa: um tablet, uma TV ou um celular a mais, que mostra a partida para
    *             a mesa inteira e não é de ninguém (veja "tela do meio da mesa", embaixo). Precisa do salas.js 1.3
    *   avatar    true: a sala leva o avatar de cada pessoa (carregue o /avatar.js antes deste arquivo). As telas recebem
-   *             `st.avatars[id]`, de todo mundo, para o Avatar.desenha(); a tela inicial mostra o da pessoa com avatarBox()
+   *             `st.avatars[id]`, de todo mundo, para o Avatar.desenha(); a tela inicial mostra o da pessoa com avatarBox(),
+   *             e a bolinha de cada um, na partida, leva o rosto com faceOf(pessoa)
    *   box       classe da caixa de papel do jogo, para a tela inicial ('panel')
    */
   function game(c) {
@@ -325,7 +329,9 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       moment: null, // fase e momento da partida que estão na tela
       buzzed: null, // momento em que este celular já vibrou para chamar a pessoa
       watching: false, // já mostrou esta sala pelo menos uma vez
+      openedAt: 0, // quando esta página abriu a sala
       avatarSent: '', // o avatar que esta página já mandou para a sala
+      avatarTimer: 0,
       pending: false, // tem novidade esperando a pessoa soltar o que arrasta
       ...own(),
     };
@@ -397,6 +403,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       closeRoom();
       const room = new Salas.Room(GAME, code, roomOptions());
       S.room = room;
+      S.openedAt = Date.now();
       S.joining = joining || null;
       if (S.table) room.asScreen();
       room.subscribe(onRoomChange);
@@ -475,15 +482,37 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
     /**
      * Manda o meu, ao entrar e quando ele muda. Só uma vez cada: com a mesma pessoa em dois aparelhos, cada um com um
      * avatar, um ficaria trocando o do outro sem parar.
+     *
+     * Quem volta para a sala espera saber o que perdeu, e deixar de estar ausente, antes de mandar. Uma ação de quem está
+     * ausente já traz a pessoa de volta, mas o celular que não conhece os avatares recusa esta, e só ele ficaria sem saber.
      */
     function sendAvatar(cur) {
       if (!Avatar) return;
       const { a } = Avatar.guardado();
       const text = JSON.stringify(a);
       if (text === S.avatarSent) return;
+      const known = JSON.stringify(cur.state.avatares[cur.player.id]) === text;
+      if (!known && cur.player.away) return;
+      if (!known && cur.player.joinedAt < S.openedAt && S.room.connectedFor() < SYNC_MS) {
+        clearTimeout(S.avatarTimer);
+        S.avatarTimer = setTimeout(avatarAgain, SYNC_MS);
+        return;
+      }
       S.avatarSent = text;
-      if (JSON.stringify(cur.state.avatares[cur.player.id]) === text) return;
+      if (known) return;
       try { S.room.act('avatar', { a }); } catch { /* saiu bem agora */ }
+    }
+    function avatarAgain() {
+      const cur = S.room && S.room.current;
+      if (cur && cur.player && cur.state) sendAvatar(cur);
+    }
+
+    const HEAD = { corte: '-28.5 -103 58 58', roupa: () => ({ tronco: '', braco: '', perna: '' }) }; // só a cabeça: numa bolinha, a roupa cobriria a cor
+
+    /** O que vai dentro da bolinha de uma pessoa: o rosto do avatar dela. Sem o /avatar.js, a inicial do nome. */
+    function faceOf(p) {
+      const a = p && S.state && S.state.avatars && S.state.avatars[p.id];
+      return a ? `<span class="avatar-dot">${Avatar.desenha(a, HEAD)}</span>` : initial(p && p.name);
     }
 
     /** Na tela inicial: como a pessoa vai aparecer, e o botão de mudar. `roupa`: a do jogo. */
@@ -496,8 +525,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
         </button>`;
     }
     if (Avatar) Avatar.ouve(() => {
-      const cur = S.room && S.room.current;
-      if (cur && cur.player && cur.state) sendAvatar(cur);
+      avatarAgain();
       render();
     });
 
@@ -874,7 +902,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       })) render();
     }
 
-    return { S, $app, h, plural, list, initial, toast, ask, buzz, act, rest, resting, render, isHost, isLive, trocaBtn, inviteUrl, resumeBox, homeForm, avatarBox, endMatch, goHome, start, tableUrl, tableButton, qr, actFor };
+    return { S, $app, h, plural, list, initial, toast, ask, buzz, act, rest, resting, render, isHost, isLive, trocaBtn, inviteUrl, resumeBox, homeForm, avatarBox, faceOf, endMatch, goHome, start, tableUrl, tableButton, qr, actFor };
   }
 
   // Fora do game(): para a página de um celular só, que não tem sala mas usa a mesma arrumação e as mesmas perguntas.

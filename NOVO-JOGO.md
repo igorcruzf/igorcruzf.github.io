@@ -232,7 +232,7 @@ que cai, tela que apaga. Não refaça nada disso no jogo.
 Em pé, uma embaixo da outra. Deitado e no computador, o palco vai para a esquerda, e o resto para uma coluna à direita. A
 página não rola; com gente demais, ou letra aumentada, quem rola é o palco. Para caber:
 
-- **Painel curto.** O placar numa linha, as pessoas em bolinhas com a inicial, um título e uma ou duas frases. A frase
+- **Painel curto.** O placar numa linha, as pessoas em bolinhas com o rosto do avatar, um título e uma ou duas frases. A frase
   que diz o que fazer agora fica; a que repete o que a tela já mostra sai.
 - **A peça se mede pelo palco**, em `cqw` e `cqh` (1% da largura e da altura dele) ou com
   `@container palco (max-height: 240px)`, e não em px. Ela cresce em tela grande e encolhe na pequena. Um texto com
@@ -325,6 +325,9 @@ já montou na Igoteca, em vez de fazer uma escolha própria:
   o avatar, e ele pode mudar no meio da partida: não guarde uma cópia;
 - o jogo com chapéu próprio (um quepe, uma coroa) pede `Avatar.desenha(a, { roupa, chapeu: true })` enquanto a pessoa está no
   cargo: o acessório dela sai só do desenho, e o que está guardado não muda;
+- na bolinha de cada pessoa (o placar, a espera, uma lista), `${faceOf(p)}` põe só o rosto, e a cor dela no jogo fica em volta: é o
+  fundo da `.dot`, com uns 2 px de `padding`. Um sinal (o ✓ de quem já escreveu) vai no canto, sem cobrir o rosto. Menos de 22 px não
+  dá para reconhecer ninguém. Sem o `/avatar.js`, sai a inicial do nome (`sem-eco`, `efeito-manada`);
 - sem `roupa`, a pessoa aparece com a que ela escolheu; o jogo com figurino (a nave, por exemplo) veste a dele, e o rosto é sempre o
   da pessoa. O avatar nunca muda por causa de um segredo;
 - duas pessoas podem ter a mesma cor. Se o jogo precisa de uma cor para cada uma, quem chegou primeiro fica com a dela.

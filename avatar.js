@@ -50,7 +50,7 @@
       // `semCor`: opções em que a cor da aba não aparece.
       // `velhas`: opções que saíram da folha, mas continuam desenhadas em quem já as tinha. `grupos`: os títulos no meio de uma lista comprida.
       // `escolha`: só muda se a pessoa quiser; quem nunca montou o avatar fica com a primeira opção. `ordem`: a da folha. `colunas`: quantas por linha. `mini`: a miniatura da folha, quando é outra que a da aba.
-      // `varios`: dá para usar mais de uma opção junta (ver listaDe). `minis`: a miniatura de uma opção que aparece em outro lugar.
+      // `varios`: dá para usar mais de uma opção junta (ver listaDe). `minis`: a miniatura de uma opção que aparece em outro lugar. `trocam`: as que ficam no mesmo furo, e só uma vale.
       // `sem`: o que a miniatura tira da frente. Para o sorteio, `raro` é a chance de ficar sem aquilo e `pouco`, o que quase não sai.
       /** As cores da pessoa. Servem também para a roupa: quem montou antes de haver cor da roupa continua com a mesma. */
       const CORES = [cor('vermelho', 'Vermelho', '#E5484D'), cor('laranja', 'Laranja', '#FF8B3D'), cor('amarelo', 'Amarelo', '#FFD23F'), cor('verde', 'Verde', '#8BD448'), cor('turquesa', 'Turquesa', '#12B5A5'), cor('azul-claro', 'Azul-claro', '#38BDF8'), cor('azul', 'Azul', '#3B82F6'), cor('marinho', 'Azul-marinho', '#3A3F9E'), cor('roxo', 'Roxo', '#9B6BF2'), cor('rosa', 'Rosa', '#F274C4'), cor('vinho', 'Vinho', '#A3324F'), cor('branco', 'Branco', '#F4EFE2')];
@@ -61,8 +61,8 @@
         { id: 'corpo', nome: 'Corpo', tipo: 'peca', raro: .4, escolha: true, colunas: 5, ordem: 'magro magrinho medio gordinho gordo', corte: '-43 -84 86 86', mini: '-42 -122 84 128', opcoes: op('medio=Médio magrinho gordinho magro=Bem_magrinho gordo=Bem_gordinho') },
         { id: 'corCabelo', nome: 'Cor do cabelo, da barba e da sobrancelha', tipo: 'cor', junto: ['cabelo', 'barba'], pouco: ['vermelho', 'rosa', 'roxo', 'azul', 'verde'], opcoes: [cor('preto', 'Preto', '#241A33'), cor('castanho', 'Castanho', '#563322'), cor('chocolate', 'Castanho-claro', '#845032'), cor('mel', 'Mel', '#B1712F'),
           cor('loiro', 'Loiro', '#F2C04A'), cor('platinado', 'Platinado', '#F3E3B8'), cor('ruivo', 'Ruivo', '#DB6030'), cor('grisalho', 'Grisalho', '#A7A2B8'), cor('branco', 'Branco', '#EDEAF5'), cor('vermelho', 'Vermelho', '#CF2F45'), cor('rosa', 'Rosa', '#F06FB4'), cor('roxo', 'Roxo', '#8B66EA'), cor('azul', 'Azul', '#3E7BF0'), cor('verde', 'Verde', '#3FB573')] },
-        { id: 'cabelo', nome: 'Cabelo', tipo: 'peca', sem: { topo: 'nada' }, grupos: [['Curtos', 'curto lado jogado topete rockabilly espetado bagunca alto regua degrade lambido entradas meio joaozinho tigela'], ['Raspados', 'raspado ladoraspado samurai moicano calvo careca'], ['Médios e longos', 'chanel repicado franja franjao mullet ondulado longo longofranja'], ['Cacheados e crespos', 'cacheado cachosfranja cachos blackcurto black puff pompons moicacho twists dreads'], ['Tranças e presos', 'nago soltas trancas trancalado coroatranca coque coques meiopreso rabo raboalto rabobaixo chiquinhas']],
-          opcoes: op('curto lado=De_lado topete espetado degrade=Degradê raspado cacheado cachos=Cachos_longos black dreads trancas=Duas_tranças coque franja longo ondulado rabo=Rabo_de_cavalo chiquinhas moicano calvo careca coques=Dois_coques chanel mullet alto=Alto_e_reto joaozinho=Joãozinho meio=Repartido_ao_meio jogado=Jogado_pro_lado lambido=Para_trás entradas=Com_entradas regua=Na_régua tigela=Tigelinha bagunca=Bagunçado franjao=Franjão repicado longofranja=Longo_com_franja ladoraspado=Um_lado_raspado samurai=Coque_samurai cachosfranja=Cachos_com_franja blackcurto=Black_baixinho moicacho=Moicano_cacheado twists nago=Nagô soltas=Tranças_soltas trancalado=Trança_de_lado coroatranca=Coroa_de_trança puff=Puff_no_alto pompons=Dois_puffs meiopreso=Meio_preso raboalto=Rabo_no_alto rabobaixo=Rabo_no_ombro rockabilly') },
+        { id: 'cabelo', nome: 'Cabelo', tipo: 'peca', sem: { topo: 'nada' }, grupos: [['Curtos', 'curto lado jogado topete rockabilly espetado bagunca alto regua degrade lambido entradas meio joaozinho tigela'], ['Raspados', 'raspado ladoraspado samurai moicano calvo careca'], ['Médios e longos', 'chanel repicado franja franjao mullet ondulado longo longofranja'], ['Cacheados e crespos', 'cacheado cachosfranja cachos blackcurto black puff pompons moicacho twists dreads'], ['Tranças e presos', 'nago soltas trancas trancalado coroatranca coque coques coquesfranja meiopreso rabo raboalto rabobaixo chiquinhas']],
+          opcoes: op('curto lado=De_lado topete espetado degrade=Degradê raspado cacheado cachos=Cachos_longos black dreads trancas=Duas_tranças coque franja longo ondulado rabo=Rabo_de_cavalo chiquinhas moicano calvo careca coques=Dois_coques chanel mullet alto=Alto_e_reto joaozinho=Joãozinho meio=Repartido_ao_meio jogado=Jogado_pro_lado lambido=Para_trás entradas=Com_entradas regua=Na_régua tigela=Tigelinha bagunca=Bagunçado franjao=Franjão repicado longofranja=Longo_com_franja ladoraspado=Um_lado_raspado samurai=Coque_samurai cachosfranja=Cachos_com_franja blackcurto=Black_baixinho moicacho=Moicano_cacheado twists nago=Nagô soltas=Tranças_soltas trancalado=Trança_de_lado coroatranca=Coroa_de_trança puff=Puff_no_alto pompons=Dois_puffs meiopreso=Meio_preso raboalto=Rabo_no_alto rabobaixo=Rabo_no_ombro rockabilly coquesfranja=Dois_coques_com_franjinha') },
         { id: 'corOlhos', nome: 'Cor dos olhos', tipo: 'cor', junto: 'olhos', pouco: ['violeta', 'vermelho'], opcoes: [cor('preto', 'Pretos', '#2B1F42'), cor('castanho', 'Castanhos', '#7A4422'), cor('mel', 'Mel', '#C98A2B'), cor('verde', 'Verdes', '#3E9B57'), cor('azul', 'Azuis', '#3C8FE0'), cor('cinza', 'Cinza', '#8893A8'), cor('violeta', 'Violeta', '#8A5FE0'), cor('vermelho', 'Vermelhos', '#D93A48')] },
         { id: 'olhos', nome: 'Olhos', tipo: 'peca', corte: pedaco(-62, -68, 136), sem: { oculos: 'nenhum', topo: 'nada' }, opcoes: op('redondos grandes puxados amendoados cilios=Com_cílios sono=Com_sono felizes piscada pontinhos') },
         { id: 'sobrancelha', nome: 'Sobrancelha', tipo: 'peca', junto: 'olhos', pouco: ['brava', 'preocupada', 'sem'], corte: pedaco(-62, -84, 136), sem: { oculos: 'nenhum', topo: 'nada' }, opcoes: op('normal grossa fina arqueada reta brava preocupada sem') },
@@ -80,8 +80,8 @@
         { id: 'blush', nome: 'Blush', aba: 'Marcas', titulo: true, tipo: 'peca', pouco: ['sem', 'forte'], corte: pedaco(-72, -58, 156), sem: { oculos: 'nenhum', barba: 'nenhuma' }, opcoes: op('leve=Leve sem=Sem_blush forte=Forte') },
         { id: 'marcas', nome: 'Marcas', tipo: 'peca', junto: 'blush', raro: .7, velhas: ['coradas'], corte: pedaco(-72, -58, 156), opcoes: op('nenhuma sardas pinta coradas=Bochechas_coradas cicatriz curativo rugas=Rugas_de_sorriso') },
         { id: 'corPiercing', nome: 'Cor do piercing', tipo: 'cor', junto: 'piercing', opcoes: [cor('prata', 'Prateado', '#D5DBE8'), cor('dourado', 'Dourado', '#FFC24A'), cor('preto', 'Preto', '#2E2842'), cor('vermelho', 'Vermelho', '#E5484D'), cor('azul', 'Azul', '#38A3F8'), cor('verde', 'Verde', '#2FB886'), cor('rosa', 'Rosa', '#F274C4')] },
-        { id: 'piercing', nome: 'Piercing', tipo: 'peca', raro: .82, varios: true, velhas: ['varios'], dica: 'Toque para pôr e tirar. Dá para usar vários juntos.', grupos: [['No nariz', 'nariz narina septo ponte'], ['Na boca', 'labio labret mordida medusa pintinha lingua'], ['No rosto', 'sobrancelha sobrancelha2 testa olho covinhas'], ['Na orelha', 'umalado helice transversal'], ['Na barriga', 'umbigo']],
-          minis: { umbigo: ['-15 -43 30 30', { roupa: 'cropped', corpo: 'medio' }], lingua: [0, { boca: 'lingua' }] }, corte: pedaco(-114, -84, 232), sem: { topo: 'nada', brincos: 'nenhum', oculos: 'nenhum', barba: 'nenhuma', cabelo: 'raspado' }, opcoes: op('nenhum=Sem_piercing nariz=No_nariz narina=Argola_no_nariz septo sobrancelha labio=No_lábio labret=Embaixo_do_lábio ponte=Entre_os_olhos covinhas=Nas_covinhas helice=Nas_duas_orelhas transversal=Barra_na_orelha varios=Vários umalado=Argolas_numa_orelha sobrancelha2=Na_outra_sobrancelha testa=Na_testa olho=Embaixo_do_olho medusa=Em_cima_do_lábio pintinha=Do_lado_da_boca mordida=Dois_embaixo_do_lábio lingua=Na_língua umbigo=No_umbigo') },
+        { id: 'piercing', nome: 'Piercing', tipo: 'peca', raro: .82, varios: true, velhas: ['varios'], dica: 'Toque para pôr e tirar. Dá para usar vários juntos.', grupos: [['No nariz', 'nariz argolinha narina septo ponte'], ['Na boca', 'labio labret mordida medusa pintinha lingua'], ['No rosto', 'sobrancelha sobrancelha2 testa olho covinhas'], ['Na orelha', 'umalado helice transversal'], ['No umbigo', 'umbigoum umbigodois umbigo']], trocam: [['narina', 'argolinha'], ['umbigo', 'umbigoum', 'umbigodois']],
+          minis: { ...Object.fromEntries(['umbigo', 'umbigoum', 'umbigodois'].map((id) => [id, ['-13 -41 26 26', { roupa: 'cropped', corpo: 'medio' }]])), lingua: [0, { boca: 'lingua' }] }, corte: pedaco(-114, -84, 232), sem: { topo: 'nada', brincos: 'nenhum', oculos: 'nenhum', barba: 'nenhuma', cabelo: 'raspado' }, opcoes: op('nenhum=Sem_piercing nariz=No_nariz narina=Argola_no_nariz septo sobrancelha labio=No_lábio labret=Embaixo_do_lábio ponte=Entre_os_olhos covinhas=Nas_covinhas helice=Nas_duas_orelhas transversal=Barra_na_orelha varios=Vários umalado=Argolas_numa_orelha sobrancelha2=Na_outra_sobrancelha testa=Na_testa olho=Embaixo_do_olho medusa=Em_cima_do_lábio pintinha=Do_lado_da_boca mordida=Dois_embaixo_do_lábio lingua=Na_língua umbigo=Bolinhas_maiores argolinha=Argolinha_no_nariz umbigoum=Uma_bolinha umbigodois=Duas_bolinhas') },
         { id: 'corTatuagem', nome: 'Cor da tatuagem', tipo: 'cor', junto: 'tatuagem', opcoes: [cor('preto', 'Preta', '#221A3A'), cor('vermelho', 'Vermelha', '#CF2F45'), cor('azul', 'Azul', '#2F62D0'), cor('verde', 'Verde', '#23804E'), cor('roxo', 'Roxa', '#7A43D0'), cor('rosa', 'Rosa', '#D9408F')] },
         { id: 'tatuagem', nome: 'No braço', aba: 'Tatuagem', titulo: true, tipo: 'peca', raro: .75, corte: '3.500 -49 30 30', sem: { roupa: 'regata', corpo: 'medio' }, coberta: { roupa: ['moletom', 'listrada', 'camisa', 'xadrez', 'jaqueta', 'sueter', 'terno', 'moletomcurto', 'golaalta', 'blazer', 'couro', 'puffer', 'cortavento', 'colete'], livre: true, dica: 'A manga desta roupa cobre o braço. A tatuagem aparece com regata ou manga curta.' }, opcoes: op('nenhuma=Sem_tatuagem coracao=Coração estrelas raio lua flor ramo ancora=Âncora ondas faixas cobra fechado=Braço_fechado') },
         { id: 'tatuagemRosto', nome: 'No rosto', tipo: 'peca', junto: 'tatuagem', raro: .93, corte: pedaco(-108, -52, 136), sem: { oculos: 'nenhum', topo: 'nada' }, opcoes: op('nenhuma=Sem_tatuagem coracao=Coração estrela raio lua flor folha tracos=Traços') },
@@ -171,6 +171,9 @@
         trancalado: (c, e, l) => [p(NUCA, e) + gomos([[-92, 22], [-100, 46], [-104, 70], [-102, 94], [-96, 116]], 19, c, e) + `<circle cx="-92" cy="134" r="8" fill="#FF6A4D"/>` + p('M-98 138L-104 162L-90 154L-80 160L-84 138Z', c), p('M-94 28C-106 -92 -54 -136 8 -136C66 -134 100 -96 90 -18C84 -50 70 -76 44 -92C14 -62 -62 -54 -80 10C-82 26 -90 36 -94 28Z', c) + risco('M-64 -84C-42 -110 0 -120 34 -114M-78 -52C-64 -68 -48 -76 -30 -82', l)],
         coroatranca: (c, e, l) => [p(NUCA, e), p('M-90 -16C-96 -96 -54 -130 0 -130C54 -130 96 -96 90 -16C82 -48 74 -62 60 -76C30 -64 -26 -62 -58 -78C-74 -62 -84 -44 -90 -16Z', c) + gomos([...Array(13)].map((_, i) => { const g = (i - 6) * 14.5 * Math.PI / 180; return [Math.sin(g) * 91, -32 - Math.cos(g) * 92]; }), 19, c, e, 15) + risco('M-58 -98L-46 -106M-24 -118L-12 -121M14 -121L26 -117M48 -105L60 -95', l, 5, .8)],
         puff: (c, e, l) => [bola([[0, -172, 48], [-42, -164, 29], [42, -164, 29], [-25, -197, 27], [25, -197, 27], [0, -205, 21]], e) + risco('M-38 -188C-27 -205 -8 -212 9 -210', l, 8, .5) + p('M-94 -10C-104 -100 -60 -138 0 -138C60 -138 104 -100 94 -10Z', e) + '<rect x="-34" y="-138" width="68" height="14" rx="7" fill="#FF6A4D"/>', p('M-90 -14C-96 -96 -54 -132 0 -132C54 -132 96 -96 90 -14C82 -50 60 -80 0 -88C-60 -80 -82 -50 -90 -14Z', c) + risco('M-60 -84C-54 -102 -40 -114 -26 -122M0 -94V-122M60 -84C54 -102 40 -114 26 -122', l, 6, .7)],
+        coquesfranja: (c, e, l) => [bola([[-74, -127, 36], [74, -127, 36]], e) + risco('M-98 -136A27 27 0 0 1 -74 -153M50 -136A27 27 0 0 1 74 -153', l, 6, .8) + risco('M-88 -122A15 15 0 0 1 -72 -139M60 -122A15 15 0 0 1 76 -139', c, 6) + p(NUCA, e),
+          p('M-91 20C-101 -92 -55 -132 0 -132C55 -132 101 -92 91 20C89 30 78 28 78 16C78 -8 78 -30 73 -47Q61 -58 48 -47Q34 -58 20 -46Q6 -57 -8 -46Q-22 -57 -36 -46Q-49 -58 -61 -47Q-68 -54 -73 -47C-78 -30 -78 -8 -78 16C-78 28 -89 30 -91 20Z', c) + risco('M0 -130V-108', e, 6) + risco('M-61 -56C-60 -68 -56 -78 -50 -86M-36 -56C-35 -68 -31 -80 -25 -90M-8 -56C-8 -68 -6 -80 -3 -92M20 -56C20 -68 18 -80 14 -92M48 -57C47 -68 43 -78 36 -88', e, 5, .5) + risco('M-64 -86C-54 -99 -42 -108 -28 -113M28 -113C42 -108 54 -99 64 -86', l)
+            + [-1, 1].map((s) => `<rect x="-16" y="-6" width="32" height="12" rx="6" fill="#FF6A4D" transform="translate(${s * 58} -108) rotate(${s * 37})"/>`).join('')],
         pompons: (c, e, l, chapeu) => [`<g transform="translate(0 ${chapeu ? 104 : 0})">` + [-1, 1].map((s) => bola([[s * 98, -118, 42], [s * 70, -142, 26], [s * 118, -148, 26], [s * 134, -112, 26], [s * 118, -84, 24]], e) + risco(`M${s * 98 - 18} -146C${s * 98 - 6} -154 ${s * 98 + 8} -154 ${s * 98 + 16} -148`, l, 7, .5) + `<circle cx="${s * 72}" cy="-98" r="13" fill="#FF6A4D"/>`).join('') + '</g>' + p(NUCA, e), p(MEIO, c) + risco('M0 -130V-98', e, 6) + risco('M-56 -80C-58 -90 -62 -96 -68 -100M-26 -92C-34 -106 -46 -112 -58 -114M56 -80C58 -90 62 -96 68 -100M26 -92C34 -106 46 -112 58 -114', l, 6, .7)],
         meiopreso: (c, e, l) => [`<circle cx="0" cy="-152" r="29" fill="${e}"/>` + risco('M-22 -160A26 26 0 0 1 8 -176', l, 6) + '<rect x="-20" y="-135" width="40" height="11" rx="5.500" fill="#FF6A4D"/>' + p('M-98 0C-110 -106 -62 -138 0 -138C62 -138 110 -106 98 0C102 44 118 86 110 122C102 138 70 136 62 118C64 102 62 94 58 84L-58 84C-62 94 -64 102 -62 118C-70 136 -102 138 -110 122C-118 86 -102 44 -98 0Z', e) + risco('M-98 34C-96 64 -102 90 -96 110M98 34C96 64 102 90 96 110', c, 9), p('M-92 26C-104 -96 -54 -134 0 -134C54 -134 104 -96 92 26C84 -8 84 -40 66 -72C40 -92 -40 -92 -66 -72C-84 -40 -84 -8 -92 26Z', c) + risco('M-52 -88C-44 -104 -30 -116 -16 -124M0 -92V-122M52 -88C44 -104 30 -116 16 -124', l, 6, .75)],
         raboalto: (c, e, l, chapeu) => [chapeu ? p('M80 -60C132 -66 148 -14 134 34C126 58 108 72 92 76C104 36 100 -8 76 -34Z', e) + risco('M104 -44C124 -30 126 4 118 34', c, 9) + p(NUCA, e) : p('M-22 -126C-44 -186 16 -212 66 -190C128 -162 144 -78 126 6C120 38 104 60 88 68C100 14 96 -50 26 -122Z', e) + risco('M8 -178C60 -182 104 -136 112 -62C114 -30 112 -6 108 14', c, 10) + p('M-94 -10C-104 -100 -60 -138 0 -138C60 -138 104 -100 94 -10Z', e) + '<rect x="-22" y="-143" width="50" height="14" rx="7" fill="#FF6A4D"/>', p('M-90 -14C-96 -96 -54 -132 0 -132C54 -132 96 -96 90 -14C82 -50 60 -82 0 -90C-60 -82 -82 -50 -90 -14Z', c) + risco('M-62 -82C-56 -102 -40 -116 -22 -124M0 -96V-122M62 -82C56 -102 42 -116 26 -124', l, 6, .75)],
@@ -435,8 +438,9 @@
         const e = esc(c, .55), ponto = (a, b, r = 4) => `<circle cx="${a}" cy="${b}" r="${r + 1.6}" fill="${e}"/><circle cx="${a}" cy="${b}" r="${r}" fill="${c}"/><circle cx="${a - r * .3}" cy="${b - r * .35}" r="${(r * .32).toFixed(1)}" fill="#fff" opacity=".85"/>`;
         const fio = (d, w = 3.6) => risco(d, e, w + 3) + risco(d, c, w), halter = (a, b, a2, b2) => fio(`M${a} ${b}L${a2} ${b2}`, 3) + ponto(a, b, 3.8) + ponto(a2, b2, 3.8);
         const tem = {
-          nariz: () => ponto(junto.includes('narina') ? v - 11 : v + 11, 20 + n * .5, 3.8),
+          nariz: () => ponto(junto.includes('narina') || junto.includes('argolinha') ? v - 11 : v + 11, 20 + n * .5, 3.8),
           narina: () => fio(`M${v + 8} ${16 + n * .5}A6 6.500 0 1 1 ${v + 7} ${26 + n * .5}`),
+          argolinha: () => { const d = `M${v + 7.5} ${18.5 + n * .5}A3.900 4.100 0 1 1 ${v + 7} ${25 + n * .5}`; return risco(d, e, 4.300) + risco(d, c, 2.300); },
           septo: () => fio(`M${v - 5.5} ${29 + n}A6.500 6.500 0 1 0 ${v + 5.5} ${29 + n}`) + ponto(v - 6, 29 + n, 2.8) + ponto(v + 6, 29 + n, 2.8),
           sobrancelha: () => halter(x + 9, -43 - grossa * 3, x + 12, -22 + grossa * 3),
           sobrancelha2: () => halter(xe - 9, -43 - grossa * 3, xe - 12, -22 + grossa * 3),
@@ -450,7 +454,10 @@
           olho: () => ponto(x + 17, 21, 3) + ponto(x + 26, 14, 3),
           covinhas: () => ponto(v - 47, 47, 3.8) + ponto(v + 47, 47, 3.8),
           lingua: () => lingua ? ponto(v + lingua[0], lingua[1], 3.8) : '',
-          umbigo: () => halter(0, -7, 0, 6) + ponto(0, 8, 5),
+          // sem haste: o que se vê entre as bolinhas é o próprio umbigo
+          umbigo: () => ponto(0, -7.500, 3.8) + ponto(0, 10.500, 4.8),
+          umbigoum: () => ponto(0, -6, 2.9),
+          umbigodois: () => ponto(0, -6, 2.7) + ponto(0, 8.500, 2.7),
         };
         return tem[tipo] ? tem[tipo]() : '';
       }
@@ -501,7 +508,8 @@
       /** Onde o lábio de baixo passa, para o piercing dele: um ponto perto do canto e quanto o do queixo desce. */
       const beira = (a) => { const [x, y] = naCurva((MOLDE[a.boca] || MOLDE.sorriso)[1], .8), f = a.labio === 'traco' ? null : FORMA_LABIO[a.labio]; return f ? [x * (f.larg || 1), y + f.b * .4, f.b * .6] : [x, y, 0]; };
 
-      const NA_CARA = ['nariz', 'narina', 'septo', 'labio', 'labret', 'ponte', 'covinhas', 'testa', 'olho', 'medusa', 'pintinha', 'mordida', 'lingua'];
+      const NO_UMBIGO = ['umbigo', 'umbigoum', 'umbigodois'];
+      const NA_CARA = ['nariz', 'narina', 'argolinha', 'septo', 'labio', 'labret', 'ponte', 'covinhas', 'testa', 'olho', 'medusa', 'pintinha', 'mordida', 'lingua'];
 
       /** A cabeça. ox: distância dos olhos ao meio; olho: 'fechado' | 'susto'; boca: 'o' | 'reta'; limpa: só o disfarce, para o zíper. */
       function cabeca(av, { ox = 33, olho = '', boca = '', vira = 6, limpa = false, chapeu = false } = {}) {
@@ -509,7 +517,7 @@
         const acess = chapeu && !SOLTO.includes(a.topo) ? 'nada' : a.topo, lenco = acess === 'lenco', corA = corDe('corTopo', a.corTopo), aba = lenco ? null : chapeu && !(acess === 'turbante') ? [-62, 97] : ABA[acess] || null;
         let [tras, frente] = lenco ? ['', ''] : CABELOS[a.cabelo](cab, ce, cl, !!aba);
         if (aba) {
-          const [y, m] = ['coques', 'pompons'].includes(a.cabelo) ? [aba[0], 200] : aba, id = `av${-y}x${m}`, k = `<clipPath id="${id}"><path d="M-260 260V${y - 58}H${-m - 78}C${-m - 44} ${y - 54} ${-m - 14} ${y - 34} ${-m} ${y}H${m}C${m + 14} ${y - 34} ${m + 44} ${y - 54} ${m + 78} ${y - 58}H260V260Z"/></clipPath>`; tras = tras && `${k}<g clip-path="url(#${id})">${tras}</g>`;
+          const [y, m] = ['coques', 'coquesfranja', 'pompons'].includes(a.cabelo) ? [aba[0], 200] : aba, id = `av${-y}x${m}`, k = `<clipPath id="${id}"><path d="M-260 260V${y - 58}H${-m - 78}C${-m - 44} ${y - 54} ${-m - 14} ${y - 34} ${-m} ${y}H${m}C${m + 14} ${y - 34} ${m + 44} ${y - 54} ${m + 78} ${y - 58}H260V260Z"/></clipPath>`; tras = tras && `${k}<g clip-path="url(#${id})">${tras}</g>`;
           frente = frente && !['careca', 'calvo'].includes(a.cabelo) ? `${k}<g clip-path="url(#${id})">${frente}</g>` : '';
         }
         // boca aberta empurra o queixo curto para baixo: ela nunca sai do rosto
@@ -706,7 +714,7 @@
           const tat = a.tatuagem === 'nenhuma' ? '' : NO_BRACO[a.tatuagem](tinta(a)); // num braço só, menos as que dão a volta
           const cs = corDe('corSapato', a.corSapato), branco = a.corSapato === 'branco', pe = SAPATOS[a.sapato]({ c: cs, e: branco ? '#B9AEDD' : esc(cs, .38), l: cla(cs, .35), f: branco ? '#D9D0EE' : '#FFF8EA', pele });
           const T = '<g transform="translate(0 -4.700) scale(1 .91)">';
-          const umbigo = listaDe('piercing', a.piercing).includes('umbigo') ? `<g transform="translate(0 -28.900) scale(.24)">${piercingD('umbigo', 0, 0, 0, [0, 0], corDe('corPiercing', a.corPiercing))}</g>` : '';
+          const noUmbigo = listaDe('piercing', a.piercing).find((q) => NO_UMBIGO.includes(q)), umbigo = noUmbigo ? `<g transform="translate(0 -28.900) scale(.24)">${piercingD(noUmbigo, 0, 0, 0, [0, 0], corDe('corPiercing', a.corPiercing))}</g>` : '';
           const M = (d) => molda(d, a.corpo), S = molda(saia, a.corpo, (y) => (y + 4.7) / .91), m = CORPOS[a.corpo], pisa = m ? `<g transform="scale(${+(m.pe / m.perna).toFixed(3)} 1)">${pe}</g>` : pe;
           return { moldado: true, tronco: r.barriga ? `${T}${M(p(CINTURA, pele) + cos(cc, ce, pele, saia))}${umbigo}</g>${S}${T}${M(r.tronco)}</g>` : `${S}${T}${M(r.tronco)}</g>`, braco: r.braco.replace('<!--tatuagem-->', tat), bracoE: r.braco.replace('<!--tatuagem-->', ['faixas', 'fechado'].includes(a.tatuagem) ? tat : ''), perna: CALCAS[nua ? 'saia' : r.calca ? r.perna || 'calca' : a.calca](cc, ce, pele, pisa) };
         },
@@ -748,7 +756,7 @@
       ].map(completa);
       const mostraBarriga = (a) => a.roupa !== 'corselet' && !!ROUPAS[a.roupa]({ c: '#ffffff', s: '#ffffff', l: '#ffffff', e: '#ffffff', pele: '#ffffff' }).barriga;
       /** O que a pessoa pôs e não aparece com o resto: a folha avisa. */
-      const avisos = (av) => { const a = completa(av), l = listaDe('piercing', a.piercing); return { ...(l.includes('umbigo') && !mostraBarriga(a) ? { umbigo: 'Aparece com top, cropped ou outra roupa curta.' } : {}), ...(l.includes('lingua') && !LINGUA[a.boca] ? { lingua: 'O da língua aparece na expressão "Língua".' } : {}) }; };
+      const avisos = (av) => { const a = completa(av), l = listaDe('piercing', a.piercing); const u = l.find((q) => NO_UMBIGO.includes(q)); return { ...(u && !mostraBarriga(a) ? { [u]: 'Aparece com top, cropped ou outra roupa curta.' } : {}), ...(l.includes('lingua') && !LINGUA[a.boca] ? { lingua: 'O da língua aparece na expressão "Língua".' } : {}) }; };
 
       const api = { partes, prontos, desenha, corpo, cabeca, completa, sorteia, roupas, veste, lugar, corteDe, listaDe, juntaDe, avisos, subida, K, LUGAR, sapato, ROSTO, corDe };
       if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -783,6 +791,9 @@
   const nada = (p) => (p.raro ? p.opcoes[0] : null);
 
   const corte = (p, a) => PECAS.corteDe(p.id, a) || BUSTO;
+
+  /** As opções que ficam no mesmo lugar que esta: pôr uma tira a outra. */
+  const mesmoFuro = (p, id) => (p.trocam || []).find((g) => g.includes(id)) || [];
 
   /** Uma opção que saiu da folha, mas continua desenhada em quem já a tinha. */
   const velha = (p, o) => (p.velhas || []).includes(o.id);
@@ -820,7 +831,7 @@
       const lista = r() < 0.88 ? comuns : cheias;
       const qual = lista[Math.floor(r() * lista.length)].id;
       a[p.id] = vazio && r() < p.raro ? vazio.id : qual;
-      if (tudo && p.varios && a[p.id] !== vazio.id) a[p.id] = juntaDe(p.id, [qual, ...comuns.filter(() => Math.random() < 0.12).map((o) => o.id)]);
+      if (tudo && p.varios && a[p.id] !== vazio.id) a[p.id] = juntaDe(p.id, comuns.filter(() => Math.random() < 0.12).reduce((l, o) => (mesmoFuro(p, o.id).some((x) => l.includes(x)) ? l : [...l, o.id]), [qual]));
     }
     return a;
   }
@@ -1092,7 +1103,7 @@ h3 { margin: 20px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
     const p = PARTES.find((x) => x.id === parte);
     if (p.varios && id !== nada(p).id) {
       const l = listaDe(parte, agora.a[parte]);
-      agora.a[parte] = juntaDe(parte, l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
+      agora.a[parte] = juntaDe(parte, l.includes(id) ? l.filter((x) => x !== id) : [...l.filter((x) => !mesmoFuro(p, id).includes(x)), id]);
     } else if (agora.a[parte] === id) return;
     else agora.a[parte] = id;
     agora.antes = null;

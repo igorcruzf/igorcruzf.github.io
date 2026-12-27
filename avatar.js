@@ -454,10 +454,10 @@
           olho: () => ponto(x + 17, 21, 3) + ponto(x + 26, 14, 3),
           covinhas: () => ponto(v - 47, 47, 3.8) + ponto(v + 47, 47, 3.8),
           lingua: () => lingua ? ponto(v + lingua[0], lingua[1], 3.8) : '',
-          // sem haste: o que se vê entre as bolinhas é o próprio umbigo
-          umbigo: () => ponto(0, -7.500, 3.8) + ponto(0, 10.500, 4.8),
+          // sem haste: a de baixo fica no meio do umbigo (1.5), e a de cima, logo acima dele
+          umbigo: () => ponto(0, 1.500, 3.7) + ponto(0, -8.700, 2.9),
           umbigoum: () => ponto(0, -6, 2.9),
-          umbigodois: () => ponto(0, -6, 2.7) + ponto(0, 8.500, 2.7),
+          umbigodois: () => ponto(0, 1.500, 2.1) + ponto(0, -7.800, 2.1),
         };
         return tem[tipo] ? tem[tipo]() : '';
       }
@@ -714,7 +714,7 @@
           const tat = a.tatuagem === 'nenhuma' ? '' : NO_BRACO[a.tatuagem](tinta(a)); // num braço só, menos as que dão a volta
           const cs = corDe('corSapato', a.corSapato), branco = a.corSapato === 'branco', pe = SAPATOS[a.sapato]({ c: cs, e: branco ? '#B9AEDD' : esc(cs, .38), l: cla(cs, .35), f: branco ? '#D9D0EE' : '#FFF8EA', pele });
           const T = '<g transform="translate(0 -4.700) scale(1 .91)">';
-          const noUmbigo = listaDe('piercing', a.piercing).find((q) => NO_UMBIGO.includes(q)), umbigo = noUmbigo ? `<g transform="translate(0 -28.900) scale(.24)">${piercingD(noUmbigo, 0, 0, 0, [0, 0], corDe('corPiercing', a.corPiercing))}</g>` : '';
+          const noUmbigo = listaDe('piercing', a.piercing).find((q) => NO_UMBIGO.includes(q)), umbigo = noUmbigo ? `<g transform="translate(0 -28.900) scale(.24)">${noUmbigo === 'umbigo' ? `<rect x="-4.500" y="-6.500" width="9" height="16" rx="4.500" fill="${esc(pele, .32)}"/>` : ''}${piercingD(noUmbigo, 0, 0, 0, [0, 0], corDe('corPiercing', a.corPiercing))}</g>` : '';
           const M = (d) => molda(d, a.corpo), S = molda(saia, a.corpo, (y) => (y + 4.7) / .91), m = CORPOS[a.corpo], pisa = m ? `<g transform="scale(${+(m.pe / m.perna).toFixed(3)} 1)">${pe}</g>` : pe;
           return { moldado: true, tronco: r.barriga ? `${T}${M(p(CINTURA, pele) + cos(cc, ce, pele, saia))}${umbigo}</g>${S}${T}${M(r.tronco)}</g>` : `${S}${T}${M(r.tronco)}</g>`, braco: r.braco.replace('<!--tatuagem-->', tat), bracoE: r.braco.replace('<!--tatuagem-->', ['faixas', 'fechado'].includes(a.tatuagem) ? tat : ''), perna: CALCAS[nua ? 'saia' : r.calca ? r.perna || 'calca' : a.calca](cc, ce, pele, pisa) };
         },

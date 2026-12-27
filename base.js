@@ -10,7 +10,7 @@
  *   avatar    o avatar de cada pessoa da sala: vai em toda sala, para a aba "Mesa", e às telas do jogo que usa (a opção
  *             `avatar`, com o /avatar.js)
  *   perfil    cada partida que chega ao fim fica anotada no celular, com o resultado da pessoa (a opção `results`). Quem mostra
- *             é a Igoteca (partidas.js): aqui não aparece nada
+ *             é a Igoteca (partidas.js). As contas por jogo vão para a sala com o avatar, para quem toca na pessoa (mesa.js)
  *
  * O jogo carrega este arquivo no <head>, depois do /mesa.js, e diz só o que é dele:
  *
@@ -82,6 +82,7 @@
 :where(.avatar-go) { text-decoration: underline; text-underline-offset: 3px; }
 :where(.avatar-dot) { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
 :where(.avatar-dot svg) { display: block; width: 100%; height: 100%; }
+:where([data-pessoa]) { cursor: pointer; }
 
 html #toast {
   position: fixed; top: calc(12px + env(safe-area-inset-top)); right: auto; bottom: auto; left: 50%;
@@ -263,16 +264,40 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
   }
 
   /**
-   * Os avatares vão em toda sala: cada celular manda o seu, uma vez, e a sala guarda junto do estado. A aba "Mesa" mostra
-   * (mesa.js), e o jogo com a opção `avatar` também. As regras do jogo não veem nada disso, e quem está com a página
-   * antiga só não vê os avatares.
+   * O perfil que a mesa vê: { jogo: [vezes, vitórias, empates, disputas, melhor placar] }. Só as contas, sem datas nem partidas. A
+   * mesma conta do Partidas.cartao e do Partidas.limpaCartao: o jogo não carrega o /partidas.js.
+   */
+  function cleanCard(p) {
+    const r = {};
+    if (!p || typeof p !== 'object') return r;
+    for (const k of Object.keys(p).sort().slice(0, 60)) {
+      const n = p[k];
+      if (/^[a-z0-9-]{1,40}$/.test(k) && Array.isArray(n) && (n.length === 4 || n.length === 5) && n.every((x) => Number.isSafeInteger(x) && x >= 0 && x < 1e6) && n[0] >= n[3] && n[3] >= n[1] + n[2]) r[k] = n.slice();
+    }
+    return r;
+  }
+  function addMatch(card, game, how, score) {
+    const n = card[game] || (card[game] = [0, 0, 0, 0]);
+    n[0] += 1;
+    if (how === 'v') n[1] += 1;
+    if (how === 'e') n[2] += 1;
+    if (how !== 'j') n[3] += 1;
+    if (Number.isInteger(score) && score >= 0) n[4] = Math.max(n[4] || 0, score);
+  }
+
+  /**
+   * O avatar e o perfil vão em toda sala: cada celular manda os seus, uma vez, e a sala guarda junto do estado. A aba "Mesa"
+   * mostra (mesa.js), e o jogo com a opção `avatar` usa o avatar também. As regras do jogo não veem nada disso, e quem está com a
+   * página antiga só não vê.
    */
   const withAvatars = (rules) => ({
     ...rules,
-    setup: (options, ctx) => ({ ...rules.setup(options, ctx), avatares: {} }),
+    setup: (options, ctx) => ({ ...rules.setup(options, ctx), avatares: {}, perfis: {} }),
     apply(st, ev, ctx) {
       if (ev.type !== 'avatar') return rules.apply(st, ev, ctx);
-      st.avatares[ev.by] = cleanAvatar(ev.data && ev.data.a);
+      const { a, p } = ev.data || {};
+      if (a || !p) st.avatares[ev.by] = cleanAvatar(a);
+      if (p) st.perfis[ev.by] = cleanCard(p);
     },
   });
 
@@ -295,6 +320,14 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       const m = st.partidas[st.partidas.length - 1];
       if (!m || m.end) return;
       try { m.end = results(st, ctx.roster) || null; } catch (e) { console.error(e); } // o perfil nunca atrapalha a partida
+      if (!m.end) return;
+      // cada um soma esta partida ao perfil dos outros: ninguém precisa mandar o seu de novo
+      for (const [id, how] of Object.entries(m.end.by)) {
+        if (!RESULTS[how]) continue;
+        const card = st.perfis[id] || {};
+        addMatch(card, rules.id, RESULTS[how], m.end.score);
+        st.perfis[id] = cleanCard(card);
+      }
     },
   });
 
@@ -389,6 +422,8 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       avatarSent: '', // o avatar que esta página já mandou para a sala
       avatarTimer: 0,
       noted: '', // as partidas que esta página já anotou para o perfil
+      cardOf: null, // a lista guardada que deu no perfil abaixo
+      card: null,
       pending: false, // tem novidade esperando a pessoa soltar o que arrasta
       ...own(),
     };
@@ -527,14 +562,14 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       S.state = cur.player && cur.state ? { ...c.view(cur, (id) => room.isOnline(id)), code: room.code, ...(c.table && { hasScreen: !!room.hasScreen }), ...avatarsOf(cur) } : null;
       render();
       if (cur.player && cur.state) {
-        sendAvatar(cur);
         noteMatches(cur);
+        sendAvatar(cur);
       }
     }
 
     // ---------- perfil ----------
 
-    /** As partidas que acabaram e em que esta pessoa jogou ficam no celular. Nada disso aparece no jogo nem vai para a sala. */
+    /** As partidas que acabaram e em que esta pessoa jogou ficam no celular. Nada disso aparece no jogo. */
     function noteMatches(cur) {
       const list = (cur.state.partidas || []).flatMap(({ id, ts, end }) => {
         const how = end && RESULTS[end.by[cur.player.id]];
@@ -565,8 +600,28 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       } catch { return null; }
     }
 
+    /** O perfil deste celular, ou null se ainda não há partida anotada. Só refaz a conta quando a lista muda. */
+    function myCard() {
+      let raw = null;
+      try { raw = localStorage.getItem('igoteca:partidas'); } catch { /* aba anônima */ }
+      if (raw !== S.cardOf) {
+        S.cardOf = raw;
+        const card = {};
+        const seen = new Set();
+        try {
+          for (const [id, game, , how, score] of JSON.parse(raw).l) {
+            if (seen.has(id) || typeof game !== 'string' || !Object.values(RESULTS).includes(how)) continue;
+            seen.add(id);
+            addMatch(card, game, how, score);
+          }
+        } catch { /* nada anotado, ou veio estragado: vai o que deu para ler */ }
+        S.card = cleanCard(card);
+      }
+      return S.card && Object.keys(S.card).length ? S.card : null;
+    }
+
     /**
-     * Manda o meu, ao entrar e quando ele muda. Só uma vez cada: com a mesma pessoa em dois aparelhos, cada um com um
+     * Manda o meu, com o perfil, ao entrar e quando um deles muda. Só uma vez cada: com a mesma pessoa em dois aparelhos, cada um com um
      * avatar, um ficaria trocando o do outro sem parar.
      *
      * Quem volta para a sala espera saber o que perdeu, e deixar de estar ausente, antes de mandar. Uma ação de quem está
@@ -574,10 +629,12 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
      */
     function sendAvatar(cur) {
       const a = myAvatar();
-      if (!a) return;
-      const text = JSON.stringify(a);
+      const p = myCard();
+      if (!a && !p) return;
+      const text = JSON.stringify([a, p]);
       if (text === S.avatarSent) return;
-      const known = JSON.stringify(cur.state.avatares[cur.player.id]) === text;
+      const there = (mine, theirs) => !mine || JSON.stringify(theirs) === JSON.stringify(mine);
+      const known = there(a, cur.state.avatares[cur.player.id]) && there(p, cur.state.perfis[cur.player.id]);
       if (!known && cur.player.away) return;
       if (!known && cur.player.joinedAt < S.openedAt && S.room.connectedFor() < SYNC_MS) {
         clearTimeout(S.avatarTimer);
@@ -586,7 +643,7 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       }
       S.avatarSent = text;
       if (known) return;
-      try { S.room.act('avatar', { a }); } catch { /* saiu bem agora */ }
+      try { S.room.act('avatar', { ...(a && { a }), ...(p && { p }) }); } catch { /* saiu bem agora */ }
     }
     function avatarAgain() {
       const cur = S.room && S.room.current;
@@ -956,6 +1013,12 @@ html[data-screen="table"] #app { box-sizing: border-box; width: 100%; max-width:
       } finally {
         mine = false;
       }
+    });
+
+    // Na espera e no fim, tocar numa pessoa da lista (`data-pessoa`) abre o avatar e o perfil dela. No meio da partida, só pela aba "Mesa".
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-pessoa]');
+      if (el && window.Mesa && S.room && !S.table && !isLive(S.onScreen) && !e.target.closest('button, a, input, label')) Mesa.passa(el.dataset.pessoa);
     });
 
     // Mantém a tela acesa enquanto o celular está numa sala.

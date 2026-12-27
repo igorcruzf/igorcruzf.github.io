@@ -756,6 +756,22 @@ button.pessoa:active { background: #EFE3CC; }
 .pessoa span { min-width: 0; }
 .pessoa b, .pessoa small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pessoa small { font-size: 13px; color: #5E564A; }
+/* a folha de uma pessoa: o avatar inteiro e as contas dela */
+.corpo { display: flex; justify-content: center; height: 210px; margin-bottom: 14px; padding: 14px 0 0; border-radius: 16px; background: var(--c); overflow: hidden; }
+.corpo svg { height: 100%; width: auto; }
+.corpo.sem { align-items: center; height: 120px; padding: 0; color: #1D1207; font-family: 'Fraunces', Georgia, serif; font-weight: 800; font-size: 64px; line-height: 1; }
+.sem-partidas { margin-top: 14px; text-align: center; }
+.numeros { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 0 14px; }
+.numeros li { display: grid; gap: 2px; font-size: 14px; font-weight: 600; color: #5E564A; }
+.numeros li + li { padding-left: 16px; border-left: 1.5px solid #DCD1BA; }
+.numeros b { font-family: 'Fraunces', Georgia, serif; font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -.02em; color: #1D1A16; font-variant-numeric: lining-nums tabular-nums; }
+.por-jogo li { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; border-top: 1.5px solid #DCD1BA; }
+.por-jogo li:last-child { border-bottom: 1.5px solid #DCD1BA; }
+.por-jogo .capa-moldura { min-height: 47px; border-radius: 7px; background: #E6DBC4; }
+.por-jogo span b { display: block; font-size: 17px; line-height: 1.2; }
+.por-jogo small { display: block; font-size: 14px; font-weight: 500; color: #5E564A; }
+.por-jogo strong { text-align: right; font-size: 19px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.por-jogo strong small { margin-top: 2px; font-size: 13px; }
 .longe i { filter: grayscale(.8); opacity: .55; }
 
 @media (max-height: 560px) { .cena-miolo { gap: 6px; } .palco { width: 50dvh; } .recado { min-height: 0; } }
@@ -848,7 +864,8 @@ button.pessoa:active { background: #EFE3CC; }
    * Liga a Mesa na sala aberta. `fonte` é uma Salas.Room, ou um objeto { subscribe, ver, ir, cancela,
    * passa, kickStatus, voteKick } para quem tem a própria sincronização (o Academia). `lembrete: false`:
    * a página mostra do jeito dela para onde a mesa foi (a Igoteca). `ver()` pode trazer `avatares`, { id: avatar }, de quem
-   * se sabe: os outros aparecem com a inicial. No painel, `nota(quem)` é o que o
+   * se sabe: os outros aparecem com a inicial. E `perfis`, { id: { jogo: [vezes, vitórias, empates, disputas, melhor placar] } }:
+   * tocar na pessoa mostra. Sem isso (o Academia), a folha dela só tem o que é da mesa. No painel, `nota(quem)` é o que o
    * jogo escreve ao lado do nome (o time, por exemplo), e `opcoes()` são botões dele, que só aparecem para
    * quem organiza: [{ texto, faz }]. `regras()` é o "Como se joga" que abre no meio da partida (veja "regras",
    * embaixo). Sem isso, valem os passos da estante; com `null`, o jogo já tem uma ajuda própria, e a Mesa não repete.
@@ -869,6 +886,7 @@ button.pessoa:active { background: #EFE3CC; }
         passe: c.hostPass || null,
         perto: (id) => c.online.has(id),
         avatares: c.state && c.state.avatares, // o base.js guarda, em toda sala
+        perfis: c.state && c.state.perfis,
       };
     });
     const ir = fonte.ir || ((jogo, code) => fonte.goTo(jogo, code));
@@ -1058,33 +1076,74 @@ button.pessoa:active { background: #EFE3CC; }
   const listaDeGente = (v) => `<ul class="turma" aria-label="Quem está na mesa">${todos(v).map((p, i) => {
     const nota = notaDe(v, p);
     const dentro = `${bolinha(p.name, avatarDe(v, p.id))}<span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
-    const mexe = p.id !== v.eu.id && (sala.votos || podePassar(v, p.id));
+    const mexe = !!v.perfis || (p.id !== v.eu.id && (sala.votos || podePassar(v, p.id)));
     return `<li style="--c:${CORES[i % CORES.length]}"${sumiu(v, p) ? ' class="longe"' : ''}>${mexe ? `<button type="button" class="pessoa" data-faz="pessoa" data-id="${esc(p.id)}">${dentro}</button>` : `<div class="pessoa">${dentro}</div>`}</li>`;
   }).join('')}</ul>`;
 
-  /** Uma pessoa da mesa: passar a organização para ela, ou votar para tirar quem foi embora. */
+  // ---------------------------------------------------------------- o perfil de uma pessoa
+
+  const corDoAvatar = (a) => window.Avatar.PARTES.find((x) => x.id === 'cor').opcoes.find((o) => o.id === window.Avatar.completa(a).cor).cor;
+  const muitos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+  /** O avatar inteiro, na cor dela. De quem não se sabe, a inicial. */
+  function retratoDe(v, p) {
+    const a = avatarDe(v, p.id);
+    return a && window.Avatar
+      ? `<div class="corpo" style="--c:${corDoAvatar(a)}">${window.Avatar.desenha(a, { nome: `Avatar de ${esc(p.name)}` })}</div>`
+      : `<div class="corpo sem" style="--c:${CORES[todos(v).indexOf(p) % CORES.length]}" aria-hidden="true">${esc(inicial(p.name))}</div>`;
+  }
+
+  /** Quantas partidas ela jogou e venceu, por jogo. São as contas que o celular dela mandou (base.js, turma.js). */
+  function partidasDe(v, id) {
+    const jogos = Object.entries((v.perfis || {})[id] || {}).filter(([jogo]) => !window.IGOTECA_JOGOS || acha(jogo)).sort((x, y) => y[1][0] - x[1][0]);
+    if (!jogos.length) return `<p class="leve sem-partidas">${id === v.eu.id ? 'Você ainda não tem partida anotada.' : 'Ainda não tem partida anotada.'}</p>`;
+    const soma = (i) => jogos.reduce((t, [, n]) => t + n[i], 0);
+    const total = soma(0);
+    const vitorias = soma(1);
+    const linha = ([jogo, [vezes, ganhou, empatou, disputas, melhor]]) => {
+      const j = window.IGOTECA_JOGOS && acha(jogo);
+      const direita = disputas ? `<strong>${ganhou}<small>${ganhou === 1 ? 'vitória' : 'vitórias'}</small></strong>`
+        : melhor != null ? `<strong>${melhor}${j && j.placar ? ` de ${j.placar}` : ''}<small>melhor placar</small></strong>` : '';
+      return `<li><span class="capa-moldura">${j ? capa(j) : ''}</span><span><b>${j ? esc(j.nome) : '…'}</b><small>${muitos(vezes, 'partida', 'partidas')}${empatou ? `, ${muitos(empatou, 'empate', 'empates')}` : ''}</small></span>${direita}</li>`;
+    };
+    return `<ul class="numeros"><li><b>${total}</b>${total === 1 ? 'partida' : 'partidas'}</li><li><b>${vitorias}</b>${vitorias === 1 ? 'vitória' : 'vitórias'}</li><li><b>${jogos.length}</b>${jogos.length === 1 ? 'jogo' : 'jogos'}</li></ul>
+      <ul class="por-jogo">${jogos.map(linha).join('')}</ul>`;
+  }
+
+  /** Uma pessoa da mesa: o avatar e o perfil dela, passar a organização para ela, ou votar para tirar quem foi embora. */
   function pessoa(id) {
     const v = sala && sala.ver();
     if (!v || !v.eu) return;
     const p = todos(v).find((x) => x.id === id);
-    if (!p || id === v.eu.id) { painel(); return; } // saiu enquanto eu olhava
+    const eu = id === v.eu.id;
+    if (!p || (eu && !v.perfis)) { // saiu enquanto eu olhava
+      if (!naIgoteca()) painel();
+      else if (folha && folha.open) folha.close();
+      return;
+    }
+    const abre = `pessoa ${id}`;
+    if (v.perfis && !window.IGOTECA_JOGOS) carregaJogos().then(() => { if (tela && tela.nome === abre && folha.open) pessoa(id); }, () => {}); // os nomes e as capas
     const como = [
       v.host && v.host.id === id ? 'Organiza a mesa.' : '',
+      eu && v.perfis ? 'É assim que a mesa vê você.' : '',
       p.away ? 'Está ausente: o celular não responde há um tempo.' : sumiu(v, p) ? 'Está sem conexão agora.' : '',
     ].filter(Boolean).join(' ');
     const passo = podePassar(v, id);
-    const k = sala.votos && sala.votos.de(id);
-    const antes = notaDe(v, p);
+    const k = sala.votos && !eu && sala.votos.de(id);
+    const retrato = (x, q) => JSON.stringify([q.name, notaDe(x, q), avatarDe(x, id), (x.perfis || {})[id], !!window.Avatar]);
+    const antes = retrato(v, p);
     abreFolha(`
-      ${cabeca(esc(p.name), 'painel')}
-      ${como ? `<p>${como}</p>` : ''}
+      ${cabeca(esc(p.name), naIgoteca() ? '' : 'painel')}
+      ${v.perfis ? retratoDe(v, p) : ''}
+      ${como ? `<p${v.perfis ? ' class="leve meio"' : ''}>${como}</p>` : ''}
+      ${v.perfis ? partidasDe(v, id) : ''}
       ${passo ? `<div class="pilha"><button class="botao" data-faz="passaMesmo" data-id="${esc(id)}">Passar a organização</button>
         <p class="leve meio">Quem organiza começa as partidas e leva a mesa para outro jogo. Para ter de volta, é só pedir.</p></div>` : ''}
       ${k ? `<div class="pilha">${votacao(id, k)}</div>` : ''}`,
-    `pessoa ${id}`, () => {
+    abre, () => {
       const agora = sala.ver();
       const q = todos(agora).find((x) => x.id === id);
-      if (!q || notaDe(agora, q) !== antes || podePassar(agora, id) !== passo || (k && sala.votos.de(id).mine !== k.mine)) pessoa(id);
+      if (!q || retrato(agora, q) !== antes || podePassar(agora, id) !== passo || (k && sala.votos.de(id).mine !== k.mine)) pessoa(id);
     });
   }
 
@@ -1141,6 +1200,8 @@ button.pessoa:active { background: #EFE3CC; }
     aba.setAttribute('aria-label', mesa ? 'Mesa: como se joga, quem está, convidar, trocar de jogo ou voltar' : 'Regras: como se joga');
   }
 
+  const junta = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ou ${l[l.length - 1]}` : l[0]);
+
   function painel() {
     const v = volta();
     if (v) {
@@ -1158,14 +1219,14 @@ button.pessoa:active { background: #EFE3CC; }
     if (g && !foi) carregaJogos().then(() => { if (tela && tela.nome === 'painel') painel(); }, () => {});
     const eraEu = organizo();
     const opcoes = opcoesDoJogo();
-    const mexe = todos(c).length > 1 && (sala.votos || eraEu);
+    const mexe = todos(c).length > 1 && (sala.votos || eraEu || c.perfis);
     const retrato = () => { const x = sala.ver(); return JSON.stringify([todos(x).map((p) => [p.name, notaDe(x, p), sumiu(x, p), avatarDe(x, p.id)]), !!window.Avatar, organizo(), x.goto && x.goto.id, opcoesDoJogo().map((o) => o.texto)]); };
     const antes = retrato();
     abreFolha(`
       ${cabeca('Mesa')}
       ${sala.ensina === null || naIgoteca() ? '' : LIVRO}
       ${foi ? `<div class="foi"><p>A mesa foi para <b>${esc(foi.nome)}</b>.</p><button class="botao vermelho" data-faz="irTambem">Ir também</button></div>` : ''}
-      <p class="leve">Sala <b>${esc(c.code)}</b>${todos(c).length === 1 ? ', só você por enquanto' : ''}.${mexe ? ` Toque num nome para ${[eraEu ? 'passar a organização' : '', sala.votos ? 'tirar quem foi embora' : ''].filter(Boolean).join(' ou ')}.` : ''}</p>
+      <p class="leve">Sala <b>${esc(c.code)}</b>${todos(c).length === 1 ? ', só você por enquanto' : ''}.${mexe ? ` Toque num nome para ${junta([c.perfis ? 'ver o perfil' : '', eraEu ? 'passar a organização' : '', sala.votos ? 'tirar quem foi embora' : ''].filter(Boolean))}.` : ''}</p>
       ${listaDeGente(c)}
       <div class="pilha">
         <button class="botao" data-faz="estante">Trocar de jogo</button>

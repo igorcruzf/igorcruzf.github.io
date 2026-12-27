@@ -1,8 +1,8 @@
 /*
  * partidas.js — o perfil da pessoa: o que ela jogou e quanto ganhou, na folha dela (voce.js).
  *
- * Cada celular anota as próprias partidas (o base.js, quando uma chega ao fim), e só a pessoa vê. Nada passa pela sala, e
- * quem não tem conta também tem perfil. Com a conta ligada, a lista vai junto com ela (conta.js).
+ * Cada celular anota as próprias partidas (o base.js, quando uma chega ao fim). Quem está na mesma mesa vê as contas por jogo
+ * (`cartao`), que vão pela sala com o avatar; as datas e a lista, só a pessoa. Quem não tem conta também tem perfil. Com a conta ligada, a lista vai junto com ela (conta.js).
  *
  * Guardado em `igoteca:partidas`, no localStorage:
  *   { l: [[id, jogo, quando, resultado, pontos]], dono, ate }
@@ -13,6 +13,8 @@
  *
  *   Partidas.lista()       [{ id, jogo, em, fim, pontos }], da mais nova para a mais antiga
  *   Partidas.resumo()      { total, vitorias, jogos: [{ jogo, vezes, vitorias, empates, disputas, melhor }] }
+ *   Partidas.cartao()      o que a mesa vê: { jogo: [vezes, vitórias, empates, disputas, melhor placar] }
+ *   Partidas.limpaCartao(c)  o de outra pessoa, que veio pela sala. O base.js faz as mesmas duas contas
  *   Partidas.para(uid)     o que este celular tem para levar a esta conta
  *   Partidas.guarda(l, uid)  a lista já junta com a da conta
  *   Partidas.solta()       a conta foi apagada: a lista volta a ser só do celular
@@ -88,6 +90,17 @@
     return { total: todas.length, vitorias: todas.filter((p) => p.fim === 'v').length, jogos: [...jogos.values()].sort((a, b) => b.vezes - a.vezes) };
   }
 
+  function limpaCartao(p) {
+    const r = {};
+    if (!p || typeof p !== 'object') return r;
+    for (const k of Object.keys(p).sort().slice(0, 60)) {
+      const n = p[k];
+      if (/^[a-z0-9-]{1,40}$/.test(k) && Array.isArray(n) && (n.length === 4 || n.length === 5) && n.every((x) => Number.isSafeInteger(x) && x >= 0 && x < 1e6) && n[0] >= n[3] && n[3] >= n[1] + n[2]) r[k] = n.slice();
+    }
+    return r;
+  }
+  const cartao = () => limpaCartao(Object.fromEntries(resumo().jogos.map((j) => [j.jogo, [j.vezes, j.vitorias, j.empates, j.disputas, ...(j.melhor != null ? [j.melhor] : [])]])));
+
   // ---------------------------------------------------------------- na folha da pessoa
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -113,7 +126,7 @@
       return `
         <section class="partidas" aria-labelledby="partidas-titulo">
           <h3 id="partidas-titulo">Suas partidas</h3>
-          <div class="saida vazia"><p>Nenhuma partida ainda. A próxima que for até o fim aparece aqui, e só para você.</p></div>
+          <div class="saida vazia"><p>Nenhuma partida ainda. A próxima que for até o fim aparece aqui.</p></div>
         </section>`;
     }
 
@@ -140,11 +153,11 @@
           <ol>${visiveis.map((p, i) => `<li>${carimbo(p.em, i)}<span>${nome(p.jogo)}</span><em>${fim(p)}</em></li>`).join('')}</ol>
           ${total > ULTIMAS ? `<button type="button" data-eu="${tudo ? 'menos' : 'todas'}">${tudo ? 'Ver só as últimas' : `Ver todas as ${total}`}</button>` : ''}
         </div>
-        <p class="onde">Só você vê. Conta a partida que vai até o fim, com cada um no seu celular.</p>
+        <p class="onde">Conta a partida que vai até o fim, com cada um no seu celular. Quem está na mesa com você vê os números de cada jogo. As datas, só você.</p>
       </section>`;
   }
 
-  const Partidas = { lista, resumo, para, guarda, solta, limpa, junta, desenha, ouve(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); } };
+  const Partidas = { lista, resumo, para, guarda, solta, limpa, junta, cartao, limpaCartao, desenha, ouve(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); } };
   if (typeof window === 'undefined') { module.exports = Partidas; return; }
   window.addEventListener('storage', (e) => { if (e.key === ONDE) ouvintes.forEach((fn) => fn()); });
   window.Partidas = Partidas;

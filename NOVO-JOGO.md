@@ -341,7 +341,8 @@ já montou na Igoteca, em vez de fazer uma escolha própria:
 - só vale o que o celular sabe. No jogo sem vencedor, use `played`, e `score` com o placar da mesa (`sem-eco`, com `placar` no
   bloco do `jogos.js`);
 - se a partida começa por outro evento que não `start` ou `restart`, diga em `begins` (`notas`);
-- não mostre nada disso no jogo. A hora de contar como foi é da mesa.
+- na sala de espera, ponha `data-pessoa="${h(p.id)}"` no `<li>` de cada pessoa: tocar nela abre o avatar e o perfil. No meio da
+  partida, isso fica só na aba Mesa, que já faz sozinha, e o jogo não mostra nada.
 
 **Cores.** Liste tudo o que divide a mesma tela (jogadores, times, tipos de lugar, peças) e não deixe tons parecidos em
 grupos diferentes: um jogador azul-claro some em cima do rio. Se a mesma cor tiver que voltar, mude bastante o tom e ponha um

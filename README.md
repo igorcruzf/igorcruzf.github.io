@@ -56,21 +56,26 @@ Cada pessoa monta um avatar uma vez e joga com ele em todos os jogos. Ele fica g
 
 O `avatar.js` tem as peças, o desenho, o que fica guardado e a folha de montar, que abre por cima de qualquer página. Na
 Igoteca, `voce.js` é o botão do canto, com o avatar e o nome da pessoa. O jogo que usa os avatares liga a opção `avatar` do
-`base.js`. O avatar passa por toda sala, e nada mais da pessoa passa: a aba "Mesa" mostra o rosto de cada um em todos os jogos
+`base.js`. O avatar passa por toda sala, com as contas do perfil e nada mais da pessoa: a aba "Mesa" mostra o rosto de cada um em todos os jogos
 que usam o `base.js`, também nos que não têm a opção.
 
 O id de cada peça fica guardado nos celulares: depois de publicado, não muda nem some. Peça nova pode entrar.
 
 ## O perfil (`partidas.js`)
 
-Na folha da pessoa, "Suas partidas" mostra quantas ela jogou e venceu, em cada jogo e no total. Só ela vê, e funciona sem conta.
+Na folha da pessoa, "Suas partidas" mostra quantas ela jogou e venceu, em cada jogo e no total. Funciona sem conta.
 
-- Quem anota é o `base.js`, no celular de cada um (`igoteca:partidas` no `localStorage`), quando a partida chega ao fim. No jogo
-  não aparece nada, e nada a mais passa pela sala. Encerrada antes do fim, a partida não conta para ninguém.
+Tocar numa pessoa abre o avatar dela e as contas por jogo: na mesa da Igoteca, na aba Mesa de qualquer jogo e na sala de espera
+dos que têm a lista com `data-pessoa`. As datas e a lista das últimas partidas, só a própria pessoa vê.
+
+- Quem anota é o `base.js`, no celular de cada um (`igoteca:partidas` no `localStorage`), quando a partida chega ao fim. No meio da
+  partida não aparece nada. Encerrada antes do fim, a partida não conta para ninguém.
 - O jogo diz como acabou na opção `results` do `base.js` (o `NOVO-JOGO.md` explica). Os doze jogos com sala usam. A Academia, que
   tem sala própria, o Duvido e os modos de um celular só não anotam: neles, o celular não sabe quem jogou ou quem venceu.
 - O id de cada partida é o mesmo em todos os celulares da mesa. Por isso juntar duas listas nunca conta a mesma duas vezes, e
   quem estava com a tela apagada no fim recebe o resultado quando volta à sala.
+- As contas vão para a sala junto do avatar (o evento `avatar`), uma vez ao entrar, e a sala soma cada partida que acaba nela. Quem
+  está com a página antiga ignora. O banco não entra nisso: ninguém lê o documento de ninguém.
 - O formato guardado está no começo do `partidas.js`. Depois de publicado, só acrescente.
 
 ## A conta (`conta.js`), para quem quer

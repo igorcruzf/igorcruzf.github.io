@@ -54,7 +54,7 @@
     }
     if (passo === 'entrando') return '<div class="conta" role="status"><b>Um instante…</b><p>Se a janela do Google abrir, termine por lá.</p></div>';
     return `<div class="conta"><b>${Avatar.escolhido() ? 'Quer levar para outro celular?' : 'Já tem conta?'}</b><p>${Avatar.escolhido() ? `Sem conta, seu avatar${jogou() ? ' e suas partidas ficam' : ' fica'} só neste aparelho. Ninguém precisa de conta para jogar.` : 'Entre, e o seu avatar vem junto. Ninguém precisa de conta para jogar.'}</p>${recado}${google()}
-      <small>A conta guarda seu nome na mesa, seu avatar, suas partidas (jogo, dia e resultado) e o básico do seu Google: e-mail, nome e foto. Do Google e das partidas, nenhum jogador vê nada, e dá para apagar tudo quando quiser.</small></div>`;
+      <small>A conta guarda seu nome na mesa, seu avatar, suas partidas (jogo, dia e resultado) e o básico do seu Google: e-mail, nome e foto. Do Google, nenhum jogador vê nada, e dá para apagar tudo quando quiser.</small></div>`;
   }
 
   /** O avatar da conta e o deste celular são diferentes: a pessoa diz qual fica. */

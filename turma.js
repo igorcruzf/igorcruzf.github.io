@@ -25,8 +25,12 @@
         if (!ev.data || typeof ev.data.id !== 'string') throw new Error('id');
         if (!st.voltou.includes(ev.data.id)) st.voltou.push(ev.data.id);
       }
-      // O avatar de cada um. Quem está com a página de antes ignora este evento, e nada muda para ele.
-      if (ev.type === 'avatar' && window.Avatar) (st.avatares = st.avatares || {})[ev.by] = Avatar.limpa(ev.data && ev.data.a);
+      // O avatar e o perfil de cada um. Quem está com a página de antes ignora este evento, e nada muda para ele.
+      if (ev.type === 'avatar') {
+        const { a, p } = ev.data || {};
+        if (window.Avatar && (a || !p)) (st.avatares = st.avatares || {})[ev.by] = Avatar.limpa(a);
+        if (window.Partidas && p) (st.perfis = st.perfis || {})[ev.by] = Partidas.limpaCartao(p); // as contas dela, por jogo
+      }
     },
   };
 
@@ -41,7 +45,7 @@
   let criando = false;
   let dono = null; // já tem alguém com esse nome: "sou eu?"
   let form = null; // { modo: 'abrir' | 'entrar', nome, code, erro }
-  let pergunta = null; // { de, texto, sim, faz, outro, fazOutro }
+  let pergunta = null; // { de, texto, sim, faz }
   let aoMudar = () => {};
   let avisaMesa = () => {};
   let euDesde = 0; // quando esta página me viu na mesa
@@ -55,7 +59,7 @@
   let todosDesde = 0; // desde quando está todo mundo aqui, com uma ida aberta
   let relogio = 0;
   let ultimo = '';
-  let avatarMandado = ''; // o avatar que esta página já mandou para a mesa
+  let avatarMandado = ''; // o avatar e o perfil que esta página já mandou para a mesa
 
   const nomeSalvo = () => { try { return Salas.lastName() || ''; } catch { return ''; } };
 
@@ -126,12 +130,15 @@
           passe: c.hostPass,
           perto: (id) => c.online.has(id),
           avatares: c.state && c.state.avatares,
+          perfis: (c.state && c.state.perfis) || {},
         };
       },
       waitAtLeast: (ms) => r.waitAtLeast(ms),
       ir: (jogo, novo) => r.goTo(jogo, novo),
       cancela: () => r.cancelGoTo(),
       passa: (id) => r.passHost(id),
+      kickStatus: (id) => r.kickStatus(id),
+      voteKick: (id, sim) => r.voteKick(id, sim),
     }, { convite: `${location.origin}${location.pathname}?sala=${r.code}`, lembrete: false });
     r.start().catch((e) => { if (sala === r) inicio('', e.message); });
     endereco(r.code);
@@ -227,13 +234,16 @@
   function mandaAvatar(c) {
     if (!window.Avatar || !c.state) return;
     const { a } = Avatar.guardado();
-    const texto = JSON.stringify(a);
+    const cartao = window.Partidas ? Partidas.cartao() : {};
+    const p = Object.keys(cartao).length ? cartao : null;
+    const texto = JSON.stringify([a, p]);
     if (texto === avatarMandado) return;
     avatarMandado = texto;
-    if (JSON.stringify((c.state.avatares || {})[c.player.id]) === texto) return;
-    try { sala.act('avatar', { a }); } catch { /* saiu bem agora */ }
+    const la = (meu, onde) => !meu || JSON.stringify((onde || {})[c.player.id]) === JSON.stringify(meu);
+    if (la(a, c.state.avatares) && la(p, c.state.perfis)) return;
+    try { sala.act('avatar', { a, ...(p && { p }) }); } catch { /* saiu bem agora */ }
   }
-  if (window.Avatar) Avatar.ouve(() => { if (sala && sala.current.player) mudou(); });
+  for (const x of [window.Avatar, window.Partidas]) if (x) x.ouve(() => { if (sala && sala.current.player) mudou(); });
 
   /** Marca que a turma voltou, para ninguém mais ser levado àquele jogo. */
   function confereVolta(c) {
@@ -292,7 +302,7 @@
     </div>`;
 
   function htmlAviso(c, g) {
-    if (pergunta) return `<div class="mesa-aviso" role="alert"><p>${esc(pergunta.texto)}</p><div class="mesa-botoes"><button type="button" class="mb cheio" data-mesa="sim">${esc(pergunta.sim)}</button>${pergunta.outro ? `<button type="button" class="mb" data-mesa="outro">${esc(pergunta.outro)}</button>` : ''}<button type="button" class="mb" data-mesa="nao">Cancelar</button></div></div>`;
+    if (pergunta) return `<div class="mesa-aviso" role="alert"><p>${esc(pergunta.texto)}</p><div class="mesa-botoes"><button type="button" class="mb cheio" data-mesa="sim">${esc(pergunta.sim)}</button><button type="button" class="mb" data-mesa="nao">Cancelar</button></div></div>`;
     const votos = c.players.filter((p) => p.id !== c.player.id).map((p) => ({ p, k: sala.kickStatus(p.id) })).filter(({ k }) => k.votes && !k.mine);
     if (votos.length) {
       const { p, k } = votos[0];
@@ -320,7 +330,7 @@
       const onde = aqui ? '' : g && g.code ? `no ${nomeJogo(g.game)}` : p.away ? 'ausente' : 'sem conexão';
       const nota = onde || [eu ? 'você' : '', c.host && c.host.id === p.id ? 'organiza' : ''].filter(Boolean).join(', ');
       const dentro = `${bolinha(c, p, i)}<span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
-      return `<li class="${aqui ? '' : 'longe'}">${eu ? `<div class="pessoa">${dentro}</div>` : `<button type="button" class="pessoa" data-mesa="pessoa" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${nota ? `, ${esc(nota)}` : ''}. Opções">${dentro}</button>`}</li>`;
+      return `<li class="${aqui ? '' : 'longe'}"><button type="button" class="pessoa" data-mesa="pessoa" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${nota ? `, ${esc(nota)}` : ''}. Ver o perfil">${dentro}</button></li>`;
     }).join('');
     return `
       <div class="mesa-topo">
@@ -386,29 +396,7 @@
       desenha();
       foca('[data-mesa="nao"]');
     },
-    pessoa(b) {
-      const p = sala.current.players.find((x) => x.id === b.dataset.id);
-      if (!p) return;
-      const { mine, votes, needed } = sala.kickStatus(p.id);
-      pergunta = mine
-        ? { texto: `Você votou para tirar ${p.name} (${votes} de ${needed}). Desfazer?`, sim: 'Desfazer voto', faz: () => sala.voteKick(p.id, false) }
-        : { texto: `Votar para tirar ${p.name} da mesa? Sai com ${needed} votos.`, sim: 'Votar', faz: () => sala.voteKick(p.id, true) };
-      const { host, player } = sala.current;
-      if (host && host.id === player.id && sala.current.status === 'online' && sala.current.online.has(p.id)) {
-        const voto = pergunta;
-        pergunta = {
-          texto: `Passar a organização para ${p.name}, que aí leva a mesa para os jogos? Ou votar para tirar da mesa (sai com ${needed} votos).`,
-          sim: 'Passar a organização',
-          faz: () => sala.passHost(p.id),
-          outro: mine ? 'Desfazer voto' : 'Votar para tirar',
-          fazOutro: voto.faz,
-        };
-      }
-      pergunta.de = { mesa: 'pessoa', id: p.id };
-      desenha();
-      foca('[data-mesa="nao"]');
-    },
-    outro() { pergunta.faz = pergunta.fazOutro; faz.sim(); },
+    pessoa: (b) => Mesa.passa(b.dataset.id), // o avatar, o perfil, passar a organização e votar para tirar
     sim() {
       const p = pergunta;
       pergunta = null;

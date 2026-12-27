@@ -748,7 +748,7 @@
       ].map(completa);
       const mostraBarriga = (a) => a.roupa !== 'corselet' && !!ROUPAS[a.roupa]({ c: '#ffffff', s: '#ffffff', l: '#ffffff', e: '#ffffff', pele: '#ffffff' }).barriga;
       /** O que a pessoa pôs e não aparece com o resto: a folha avisa. */
-      const avisos = (av) => { const a = completa(av), l = listaDe('piercing', a.piercing); return { piercing: [l.includes('umbigo') && !mostraBarriga(a) && 'O do umbigo aparece com top, cropped ou outra roupa curta.', l.includes('lingua') && !LINGUA[a.boca] && 'O da língua aparece na expressão com a língua para fora.'].filter(Boolean).join(' ') }; };
+      const avisos = (av) => { const a = completa(av), l = listaDe('piercing', a.piercing); return { ...(l.includes('umbigo') && !mostraBarriga(a) ? { umbigo: 'Aparece com top, cropped ou outra roupa curta.' } : {}), ...(l.includes('lingua') && !LINGUA[a.boca] ? { lingua: 'O da língua aparece na expressão "Língua".' } : {}) }; };
 
       const api = { partes, prontos, desenha, corpo, cabeca, completa, sorteia, roupas, veste, lugar, corteDe, listaDe, juntaDe, avisos, subida, K, LUGAR, sapato, ROSTO, corDe };
       if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -918,17 +918,17 @@ h3 { margin: 20px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
 .painel > h3:first-child, .grupos h3:first-child { margin-top: 2px; }
 .dica { margin: 0 0 14px; font-size: 15px; color: #5E564A; }
 .dica.aviso { padding: 10px 14px; border-radius: 14px; background: #FBE7B8; color: #4A3608; }
-.tira { min-height: 44px; margin: 0 0 4px; padding: 0 18px; border: 2px solid #DCD1BA; border-radius: 999px; background: #FBF7EE; font-weight: 700; font-size: 15px; }
+.tira { min-height: 44px; margin: 0 0 18px; padding: 0 18px; border: 2px solid #DCD1BA; border-radius: 999px; background: #FBF7EE; font-weight: 700; font-size: 15px; }
 .tira:disabled { opacity: .45; cursor: default; }
 .grade button[role="checkbox"] { position: relative; }
 .grade button[role="checkbox"][aria-checked="true"]::after { content: "✓"; position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: #1D1A16; color: #FBF7EE; font-weight: 800; font-size: 14px; line-height: 22px; text-align: center; }
 .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.grade button { min-width: 0; padding: 0 0 6px; border: 2px solid #DCD1BA; border-radius: 16px; background: #FBF7EE; overflow: hidden; font-weight: 600; font-size: 13px; line-height: 1.15; }
+.grade button { display: flex; flex-direction: column; min-width: 0; padding: 0 0 6px; border: 2px solid #DCD1BA; border-radius: 16px; background: #FBF7EE; overflow: hidden; font-weight: 600; font-size: 13px; line-height: 1.15; }
 .grade button[aria-checked="true"] { border-color: #1D1A16; box-shadow: 0 0 0 1.5px #1D1A16; font-weight: 800; }
 .grade button:disabled { opacity: .45; cursor: default; }
-.grade svg { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 5px; }
-.grade span { display: block; padding: 0 2px; }
-.grade.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .grade.cinco button { font-size: 12.5px; } .grade.cinco span { padding: 0; } .grade.cinco svg { aspect-ratio: 84 / 128; margin: 5px 0; }
+.grade svg { display: block; flex: none; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 5px; }
+.grade span { display: block; width: 100%; padding: 0 2px; }
+.grade.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .grade.cinco button { font-size: 12.5px; } .grade.cinco span { width: min-content; margin: 0 auto; padding: 0; } .grade.cinco svg { aspect-ratio: 84 / 128; margin: 5px 0; }
 
 .pe { flex: none; padding: 10px 16px max(14px, env(safe-area-inset-bottom)); border-top: 1.5px solid #DCD1BA; }
 .pronto { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: #1D1A16; color: #FBF7EE; font-weight: 700; font-size: 17px; }
@@ -993,16 +993,13 @@ h3 { margin: 20px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
   const coberta = (p) => !!p.coberta && Object.keys(p.coberta).some((k) => Array.isArray(p.coberta[k]) && p.coberta[k].includes(agora.a[k]));
   const presa = (p) => coberta(p) && !p.coberta.livre;
 
-  /** Pôs e não aparece: o piercing do umbigo com a barriga coberta, por exemplo. */
-  const avisoDe = (p) => PECAS.avisos(agora.a)[p.id] || '';
-
   function opcoes(p, aba) {
     const { a } = agora;
     const tem = p.varios ? listaDe(p.id, a[p.id]) : null;
     const marca = (o) => tem ? `role="checkbox" aria-checked="${tem.includes(o.id)}" data-parte="${p.id}" data-id="${o.id}"` : `role="radio" aria-checked="${a[p.id] === o.id}" ${a[p.id] === o.id ? '' : 'tabindex="-1"'} data-parte="${p.id}" data-id="${o.id}"`;
     const titulo = p.tipo !== 'cor' && (p.titulo || p !== aba.principal) ? `<h3>${esc(p.nome)}</h3>` : '';
     const dica = p === aba.principal && (p.dica || (coberta(p) && p.coberta.dica));
-    const frase = (dica ? `<p class="dica">${esc(dica)}</p>` : '') + (tem && avisoDe(p) ? `<p class="dica aviso">${esc(avisoDe(p))}</p>` : '')
+    const frase = (dica ? `<p class="dica">${esc(dica)}</p>` : '')
       + (tem ? `<button type="button" class="tira" data-parte="${p.id}" data-id="${nada(p).id}" ${tem.length ? '' : 'disabled'}>Tirar todos</button>` : '');
     if (p.tipo === 'cor') {
       // Cor do boné sem boné: fica no lugar, apagada, para as opções de baixo não pularem quando ele chega.
@@ -1012,8 +1009,10 @@ h3 { margin: 20px 0 8px; font-weight: 800; font-size: 13px; letter-spacing: .08e
     }
     const botao = (o) => `<button type="button" ${marca(o)} ${presa(p) ? 'disabled' : ''}>${desenha({ ...a, ...p.sem, ...((p.minis || {})[o.id] || [])[1], [p.id]: o.id }, { corte: ((p.minis || {})[o.id] || [])[0] || p.mini || corte(p, a) })}<span>${esc(o.nome)}</span></button>`;
     const quais = (p.ordem ? p.ordem.split(' ').map((id) => p.opcoes.find((o) => o.id === id)) : p.opcoes).filter((o) => !velha(p, o));
+    // pôs e não aparece, como o piercing do umbigo com a barriga coberta: o aviso fica junto da opção
+    const avisos = tem ? PECAS.avisos(a) : {}, aviso = (ids) => ids.filter((id) => avisos[id]).map((id) => `<p class="dica aviso">${esc(avisos[id])}</p>`).join('');
     const lista = p.grupos
-      ? p.grupos.map(([nome, ids]) => `<h3>${esc(nome)}</h3><div class="grade">${ids.split(' ').map((id) => botao(quais.find((o) => o.id === id))).join('')}</div>`).join('')
+      ? p.grupos.map(([nome, ids]) => `<h3>${esc(nome)}</h3>${aviso(ids.split(' '))}<div class="grade">${ids.split(' ').map((id) => botao(quais.find((o) => o.id === id))).join('')}</div>`).join('')
       : quais.map(botao).join('');
     return `${titulo}${frase}<div class="${p.grupos ? 'grupos' : 'grade'}${p.colunas === 5 ? ' cinco' : ''}" role="${tem ? 'group' : 'radiogroup'}" aria-label="${esc(p.nome)}">${lista}</div>`;
   }

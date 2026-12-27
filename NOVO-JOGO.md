@@ -323,6 +323,8 @@ já montou na Igoteca, em vez de fazer uma escolha própria:
   `Base.game` e `${avatarBox()}` na tela inicial, que mostra o da pessoa e deixa mudar sem sair do jogo;
 - as telas recebem `st.avatars[id]`, sempre completo, e desenham com `Avatar.desenha(a, { roupa, corte })`. As regras não veem
   o avatar, e ele pode mudar no meio da partida: não guarde uma cópia;
+- quem anima o corpo em partes pega a roupa de `Avatar.pecas.veste(a, roupa)` e os encaixes de `Avatar.pecas.lugar(a)`: há corpos
+  mais finos e mais largos, e medida fixa de braço e perna sai do lugar (`reptiliano-secreto`);
 - o jogo com chapéu próprio (um quepe, uma coroa) pede `Avatar.desenha(a, { roupa, chapeu: true })` enquanto a pessoa está no
   cargo: o acessório dela sai só do desenho, e o que está guardado não muda;
 - na bolinha de cada pessoa (o placar, a espera, uma lista), `${faceOf(p)}` põe só o rosto, e a cor dela no jogo fica em volta: é o

@@ -457,7 +457,7 @@
           // sem haste: a de baixo fica no meio do umbigo (1.5), e a de cima, logo acima dele
           umbigo: () => ponto(0, 1.500, 3.7) + ponto(0, -8.700, 2.9),
           umbigoum: () => ponto(0, -6, 2.9),
-          umbigodois: () => ponto(0, 1.500, 2.1) + ponto(0, -7.800, 2.1),
+          umbigodois: () => ponto(0, 1.500, 2.1) + ponto(0, -7, 1.4),
         };
         return tem[tipo] ? tem[tipo]() : '';
       }

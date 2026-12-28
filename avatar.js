@@ -758,7 +758,17 @@
       /** O que a pessoa pôs e não aparece com o resto: a folha avisa. */
       const avisos = (av) => { const a = completa(av), l = listaDe('piercing', a.piercing); const u = l.find((q) => NO_UMBIGO.includes(q)); return { ...(u && !mostraBarriga(a) ? { [u]: 'Aparece com top, cropped ou outra roupa curta.' } : {}), ...(l.includes('lingua') && !LINGUA[a.boca] ? { lingua: 'O da língua aparece na expressão "Língua".' } : {}) }; };
 
-      const api = { partes, prontos, desenha, corpo, cabeca, completa, sorteia, roupas, veste, lugar, corteDe, listaDe, juntaDe, avisos, subida, K, LUGAR, sapato, ROSTO, corDe };
+      /**
+       * Recorte e degradê são achados pelo id, e na página há muitos avatares: com o id repetido, vale o primeiro, que pode ser o de
+       * outro corpo ou estar escondido (aí o navegador não recorta, e a listra da camisa sai do tronco). Cada desenho leva ids só dele.
+       */
+      let feitos = 0;
+      const soDele = (faz) => (...q) => {
+        const svg = faz(...q), ids = new Set([...svg.matchAll(/\sid="([^"]+)"/g)].map((x) => x[1])), n = ids.size && (++feitos).toString(36);
+        return n ? svg.replace(/(\sid="|url\(#)([^")]+)/g, (t, antes, id) => (ids.has(id) ? `${antes}${id}-${n}` : t)) : svg;
+      };
+
+      const api = { partes, prontos, desenha: soDele(desenha), corpo: soDele(corpo), cabeca: soDele(cabeca), completa, sorteia, roupas, veste, lugar, corteDe, listaDe, juntaDe, avisos, subida, K, LUGAR, sapato, ROSTO, corDe };
       if (typeof module !== 'undefined' && module.exports) module.exports = api;
       else root.AvatarPecas = api;
     })(typeof window !== 'undefined' ? window : globalThis);

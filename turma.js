@@ -268,17 +268,12 @@
   // ---------- desenho ----------
 
   const cor = (i) => Mesa.CORES[i % Mesa.CORES.length];
-  /** O rosto da pessoa, ou a inicial de quem ainda não mandou o avatar. */
-  function bolinha(c, p, i) {
-    const a = window.Avatar && c.state && (c.state.avatares || {})[p.id];
-    return a ? `<i class="rosto" style="--c:${cor(i)}">${Avatar.desenha(a, { corte: 'rosto' })}</i>` : `<i style="--c:${cor(i)}">${esc(Mesa.inicial(p.name))}</i>`;
-  }
   const nomeJogo = (id) => (JOGOS.find((j) => j.id === id) || { nome: 'outro jogo' }).nome;
 
   function htmlForm() {
     const abrir = form.modo === 'abrir';
     return `
-      <form class="mesa-form" data-form novalidate>
+      <form class="bloco mesa-form" data-form novalidate>
         <h2>${abrir ? 'Abrir uma mesa' : 'Entrar na mesa'}</h2>
         ${form.erro ? `<p class="mesa-erro" role="alert">${esc(form.erro)}</p>` : ''}
         <div class="mesa-campos">
@@ -293,52 +288,55 @@
   }
 
   const htmlInicio = () => `
-    <div class="mesa-inicio">
-      <div><h2>A turma já chegou?</h2><p>Juntem todo mundo numa mesa, escolham o jogo e vão de um para o outro sem entrar de novo.</p></div>
-      <div class="mesa-botoes">
-        <button type="button" class="mb cheio" data-mesa="abrir">Abrir uma mesa</button>
-        <button type="button" class="mb" data-mesa="entrar">Tenho um código</button>
-      </div>
+    <div class="dupla">
+      <button type="button" class="bloco" data-mesa="abrir">Abrir uma mesa</button>
+      <button type="button" class="bloco escuro" data-mesa="entrar">Tenho um código</button>
     </div>`;
 
+  /** Uma pergunta ou um aviso, numa caixa debaixo da mesa. */
+  const htmlRecado = (texto, botoes = '', papel = '') => `<div class="bloco escuro mesa-aviso" ${papel}><p>${texto}</p>${botoes ? `<div class="mesa-botoes">${botoes}</div>` : ''}</div>`;
+  const htmlBotao = (faz, texto, cheio, id) => `<button type="button" class="mb${cheio ? ' cheio' : ''}" data-mesa="${faz}"${id ? ` data-id="${esc(id)}"` : ''}>${esc(texto)}</button>`;
+
   function htmlAviso(c, g) {
-    if (pergunta) return `<div class="mesa-aviso" role="alert"><p>${esc(pergunta.texto)}</p><div class="mesa-botoes"><button type="button" class="mb cheio" data-mesa="sim">${esc(pergunta.sim)}</button><button type="button" class="mb" data-mesa="nao">Cancelar</button></div></div>`;
+    if (pergunta) return htmlRecado(esc(pergunta.texto), htmlBotao('sim', pergunta.sim, true) + htmlBotao('nao', 'Cancelar'), 'role="alert"');
     const votos = c.players.filter((p) => p.id !== c.player.id).map((p) => ({ p, k: sala.kickStatus(p.id) })).filter(({ k }) => k.votes && !k.mine);
     if (votos.length) {
       const { p, k } = votos[0];
-      return `<div class="mesa-aviso"><p>Querem tirar <b>${esc(p.name)}</b> da mesa: ${k.votes} de ${k.needed} votos.</p><div class="mesa-botoes"><button type="button" class="mb" data-mesa="pessoa" data-id="${esc(p.id)}">Votar também</button></div></div>`;
+      return htmlRecado(`Querem tirar <b>${esc(p.name)}</b> da mesa: ${k.votes} de ${k.needed} votos.`, htmlBotao('pessoa', 'Votar também', true, p.id));
     }
     if (g) {
       const quem = c.players.find((p) => p.id === g.by);
       return g.code
-        ? `<div class="mesa-aviso"><p>A mesa está no <b>${esc(nomeJogo(g.game))}</b>.</p><div class="mesa-botoes"><button type="button" class="mb cheio" data-mesa="vai">Ir para lá</button></div></div>`
-        : `<div class="mesa-aviso"><p>Estão no <b>${esc(nomeJogo(g.game))}</b>, no celular de <b>${esc(quem ? quem.name : 'alguém')}</b>.</p></div>`;
+        ? htmlRecado(`A mesa está no <b>${esc(nomeJogo(g.game))}</b>.`, htmlBotao('vai', 'Ir para lá', true))
+        : htmlRecado(`Estão no <b>${esc(nomeJogo(g.game))}</b>, no celular de <b>${esc(quem ? quem.name : 'alguém')}</b>.`);
     }
     const eu = c.host && c.host.id === c.player.id;
     const n = c.players.filter((p) => !p.away).length;
-    return `<p class="mesa-dica">${eu
-      ? n < 2 ? 'Toque em <b>Convidar</b> e mostre o QR code para a turma.' : 'Escolha um jogo aqui embaixo e leve todo mundo.'
-      : `Quem leva a mesa para o jogo é <b>${esc(c.host ? c.host.name : 'quem organiza')}</b>. Escolham juntos aqui embaixo.`}</p>`;
+    return htmlRecado(eu
+      ? n < 2 ? 'Toque em <b>Convidar</b> e mostre o QR code para a turma.' : 'Escolha uma caixa e leve todo mundo.'
+      : `Quem leva a mesa é <b>${esc(c.host ? c.host.name : 'quem organiza')}</b>. Escolham juntos.`);
   }
 
   function htmlMesa(c) {
     // Só conta como "no jogo" se tem alguém fora: se está todo mundo aqui, a partida acabou.
     const g = ida() && (!ida().code || c.players.some((p) => !c.online.has(p.id) && p.id !== c.player.id)) ? ida() : null;
+    const avatares = (c.state && c.state.avatares) || {};
     const gente = c.players.map((p, i) => {
       const eu = p.id === c.player.id;
       const aqui = eu || c.online.has(p.id);
       const onde = aqui ? '' : g && g.code ? `no ${nomeJogo(g.game)}` : p.away ? 'ausente' : 'sem conexão';
       const nota = onde || [eu ? 'você' : '', c.host && c.host.id === p.id ? 'organiza' : ''].filter(Boolean).join(', ');
-      const dentro = `${bolinha(c, p, i)}<span><b>${esc(p.name)}</b>${nota ? `<small>${esc(nota)}</small>` : ''}</span>`;
-      return `<li class="${aqui ? '' : 'longe'}"><button type="button" class="pessoa" data-mesa="pessoa" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${nota ? `, ${esc(nota)}` : ''}. Ver o perfil">${dentro}</button></li>`;
+      const curta = !aqui ? (g && g.code ? 'no jogo' : p.away ? 'ausente' : 'sem rede') : eu ? 'você' : c.host && c.host.id === p.id ? 'organiza' : '';
+      return `<li class="${aqui ? '' : 'longe'}"><button type="button" class="pessoa" data-mesa="pessoa" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${nota ? `, ${esc(nota)}` : ''}. Ver o perfil"><span><b>${esc(p.name)}</b><small>${curta}</small></span>${Mesa.figura(p.name, avatares[p.id], cor(i))}</button></li>`;
     }).join('');
+    const n = c.players.length;
     return `
-      <div class="mesa-topo">
+      <ul class="mesa-gente${n > 7 ? ' filas' : ''}" style="--n:${Math.min(n, 7)}" aria-label="Quem está na mesa">${gente}</ul>
+      <div class="bloco mesa-topo">
         <h2>Mesa <b aria-label="${esc(Array.from(c.code).join(' '))}">${esc(c.code)}</b></h2>
-        <div class="mesa-botoes"><button type="button" class="mb cheio" data-mesa="convida">Convidar</button><button type="button" class="mb" data-mesa="sai">Sair</button></div>
+        <button type="button" class="mb cheio" data-mesa="convida">Convidar</button><button type="button" class="mb fio" data-mesa="sai">Sair</button>
       </div>
-      ${c.status === 'online' ? '' : `<p class="mesa-rede" role="status">${c.status === 'offline' ? 'Sem conexão. Tentando de novo…' : 'Conectando…'}</p>`}
-      <ul class="mesa-gente" aria-label="Quem está na mesa">${gente}</ul>
+      ${c.status === 'online' ? '' : `<div class="bloco escuro mesa-aviso" role="status"><p>${c.status === 'offline' ? 'Sem conexão. Tentando de novo…' : 'Conectando…'}</p></div>`}
       ${htmlAviso(c, g)}`;
   }
 
@@ -346,8 +344,8 @@
     const c = sala && sala.current;
     let html;
     if (c && c.player) html = htmlMesa(c);
-    else if (sala && dono) html = `<div class="mesa-inicio"><div><h2>Você é ${esc(dono.name)}?</h2><p>Já tem alguém com esse nome na mesa ${esc(sala.code)}.</p></div><div class="mesa-botoes"><button type="button" class="mb cheio" data-mesa="souEu">Sou eu</button><button type="button" class="mb" data-mesa="outroNome">Usar outro nome</button></div></div>`;
-    else if (sala) html = `<div class="mesa-inicio"><div><h2>Procurando a mesa ${esc(sala.code)}…</h2></div><div class="mesa-botoes"><button type="button" class="mb" data-mesa="desiste">Cancelar</button></div></div>`;
+    else if (sala && dono) html = `<div class="bloco mesa-form"><h2>Você é ${esc(dono.name)}?</h2><p>Já tem alguém com esse nome na mesa ${esc(sala.code)}.</p><div class="mesa-botoes">${htmlBotao('souEu', 'Sou eu', true)}${htmlBotao('outroNome', 'Usar outro nome')}</div></div>`;
+    else if (sala) html = `<div class="bloco mesa-form"><h2>Procurando a mesa ${esc(sala.code)}…</h2><div class="mesa-botoes">${htmlBotao('desiste', 'Cancelar')}</div></div>`;
     else html = form ? htmlForm() : htmlInicio();
     if (html !== ultimo) {
       // O redesenho apaga o botão em que o teclado estava: devolve o foco.
@@ -360,6 +358,7 @@
       }
     }
     $mesa.hidden = false;
+    document.body.classList.toggle('com-mesa', !!(c && c.player)); // com a turma em cima da pilha, o meu avatar sozinho sai
     aoMudar(c && c.player ? c.players.filter((p) => !p.away).length : 0);
   }
 
@@ -396,7 +395,12 @@
       desenha();
       foca('[data-mesa="nao"]');
     },
-    pessoa: (b) => Mesa.passa(b.dataset.id), // o avatar, o perfil, passar a organização e votar para tirar
+    /** O meu abre a minha folha (voce.js). O dos outros: o avatar, o perfil, passar a organização e votar para tirar. */
+    pessoa(b) {
+      const { player } = sala.current;
+      if (window.Voce && player && player.id === b.dataset.id) window.Voce.abre();
+      else Mesa.passa(b.dataset.id);
+    },
     sim() {
       const p = pergunta;
       pergunta = null;
@@ -462,6 +466,8 @@
       else if (minhas[0] && Date.now() - minhas[0].at < VALE) abreSala(minhas[0].code);
       if (sala) mudou(); else desenha();
     },
+    /** Com mesa, o que a ficha do jogo oferece no lugar de "Jogar" (ver Mesa.podeLevar). Sem mesa, null. */
+    podeLevar: (id) => (sala && sala.current.player && Mesa.podeLevar ? Mesa.podeLevar(id) : null),
     /** Com mesa, escolher um jogo é levar a turma. Devolve false se não há mesa (o link segue normal). */
     escolhe(id) {
       if (!sala || !sala.current.player) return false;

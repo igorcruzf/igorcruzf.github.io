@@ -1,5 +1,5 @@
 /*
- * voce.js — a folha da pessoa, na Igoteca: o avatar, o nome que ela usa em todos os jogos, as partidas dela e, se ela quiser, a conta.
+ * voce.js — a pessoa em pé na pilha da Igoteca, e a folha dela: o avatar, o nome que ela usa em todos os jogos, as partidas dela e, se ela quiser, a conta.
  *
  * O avatar, o nome e as partidas moram neste celular (avatar.js, o último nome das salas e partidas.js). A conta é opcional
  * (conta.js), e entrar numa partida não passa por aqui.
@@ -15,19 +15,15 @@
   const Conta = window.Conta && window.Conta.existe ? window.Conta : null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nome = () => { try { return Salas.lastName() || ''; } catch { return ''; } };
-  const cor = (a = Avatar.meu()) => {
-    const p = Avatar.PARTES.find((x) => x.id === 'cor');
-    return p.opcoes.find((o) => o.id === Avatar.completa(a).cor).cor;
-  };
   const jogou = () => !!Partidas && Partidas.lista().length > 0;
   let todas = false; // a ficha das partidas está aberta inteira
   let apagando = false; // a pergunta antes de apagar a conta está aberta
 
   function desenhaBotao() {
     const montou = Avatar.escolhido();
-    $voce.innerHTML = `<i class="rosto" style="--c:${cor()}">${Avatar.desenha(Avatar.meu(), { corte: 'rosto' })}</i><span>${montou ? esc(nome() || 'Você') : 'Monte o seu avatar'}</span>`;
-    $voce.setAttribute('aria-label', montou ? `${nome() || 'Você'}: seu avatar e seu nome` : 'Monte o seu avatar');
-    $voce.classList.toggle('novo', !montou); // o convite cabe em duas linhas; o nome da pessoa fica em uma
+    $voce.innerHTML = `<span>${montou ? esc(nome() || 'Você') : 'Monte o seu avatar'}</span>${Avatar.desenha(Avatar.meu())}`;
+    $voce.setAttribute('aria-label', montou ? `${nome() || 'Você'}: seu avatar, seu nome e suas partidas` : 'Monte o seu avatar');
+    $voce.classList.toggle('novo', !montou);
     $voce.hidden = false;
   }
 
@@ -36,13 +32,15 @@
   const G = '<svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.150-3.090-.380-4.550H24v9.020h12.940c-.580 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.480-1.450-.760-2.990-.760-4.590s.270-3.140.760-4.590l-7.980-6.190C.920 16.460 0 20.120 0 24c0 3.880.920 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>';
   const google = () => `<button type="button" class="google" data-conta="entra">${G}Continuar com o Google</button>`;
 
+  const FECHA = '<button type="button" class="fechar" data-eu="fecha" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+
   function caixaDaConta() {
-    if (!Conta) return '<p class="onde">Aparece na mesa da turma e nos jogos com avatar. Fica guardado neste celular.</p>';
+    if (!Conta) return '<div class="conta"><p>Seu avatar aparece na mesa da turma e nos jogos com avatar. Fica guardado neste celular.</p></div>';
     const { passo, email, aviso, partidas } = Conta.estado();
     const recado = `<p class="recado" role="status">${esc(aviso)}</p>`;
     if (apagando) {
       return `<div class="conta"><b>Apagar a conta?</b><p>Some o login e o que está guardado nela: seu nome, seu avatar${partidas ? ' e suas partidas' : ''}. Neste celular tudo continua.</p>
-        <button type="button" class="botao perigo" data-conta="apaga">Apagar de vez</button><button type="button" class="botao secundario" data-conta="fica">Ficar com a conta</button></div>`;
+        <div class="mesa-botoes"><button type="button" class="mb cheio" data-conta="apaga">Apagar de vez</button><button type="button" class="mb" data-conta="fica">Ficar com a conta</button></div></div>`;
     }
     if (passo === 'dentro') {
       return `<div class="conta"><div class="ligada">${G}<p><b>Conta ligada</b><small>${esc(email)}</small></p></div><p>${partidas ? 'Seu avatar, seu nome e suas partidas' : 'Seu avatar e seu nome'} aparecem em todo aparelho em que você entrar.</p>${recado}
@@ -59,15 +57,14 @@
 
   /** O avatar da conta e o deste celular são diferentes: a pessoa diz qual fica. */
   function desenhaEscolha({ conflito, aviso, passo }) {
-    const um = (qual, titulo) => `<div><i style="background:${cor(conflito[qual].a)}">${Avatar.desenha(conflito[qual].a, { nome: titulo })}</i><b>${titulo}</b><button type="button" class="botao" data-escolhe="${qual}" ${passo === 'entrando' ? 'disabled' : ''}>Este</button></div>`;
-    $eu.innerHTML = `
-      <div class="ficha-corpo">
+    const um = (qual, titulo) => `<div>${Avatar.desenha(conflito[qual].a, { nome: titulo })}<b>${titulo}</b><button type="button" class="mb cheio" data-escolhe="${qual}" ${passo === 'entrando' ? 'disabled' : ''}>Este</button></div>`;
+    $eu.innerHTML = `${FECHA}
+      <div class="ficha-rola escolha">
         <h2 id="eu-titulo">Qual destes é você?</h2>
-        <p class="onde">Achamos um avatar na sua conta e outro neste celular. O que você escolher passa a valer nos dois.</p>
+        <p>Achamos um avatar na sua conta e outro neste celular. O que você escolher passa a valer nos dois.</p>
         <div class="dois">${um('conta', 'O da sua conta')}${um('celular', 'O deste celular')}</div>
         <p class="recado" role="status">${esc(aviso)}</p>
-      </div>
-      <button type="button" class="fechar" data-eu="fecha" aria-label="Fechar">×</button>`;
+      </div>`;
   }
 
   // ---------------------------------------------------------------- a folha
@@ -76,17 +73,30 @@
     const estado = Conta && Conta.estado();
     if (estado && estado.conflito) return desenhaEscolha(estado);
     const foco = $eu.contains(document.activeElement) && document.activeElement.name === 'nome';
-    $eu.innerHTML = `
-      <div class="eu-topo" style="--fundo:${cor()}">${Avatar.desenha(Avatar.meu(), { nome: 'Seu avatar' })}</div>
-      <div class="ficha-corpo">
-        <h2 id="eu-titulo">Você na mesa</h2>
-        <label>Seu nome<input name="nome" value="${esc(nome())}" maxlength="18" autocomplete="nickname" placeholder="Como te chamam?"></label>
-        <button type="button" class="botao${Avatar.escolhido() ? ' secundario' : ''}" data-eu="monta">${Avatar.escolhido() ? 'Mudar avatar' : 'Montar meu avatar'}</button>
+    const rola = $eu.querySelector('.ficha-rola');
+    const y = rola ? rola.scrollTop : 0;
+    const { total, vitorias } = Partidas ? Partidas.resumo() : { total: 0, vitorias: 0 };
+    $eu.innerHTML = `${FECHA}
+      <div class="ficha-rola">
+        <div class="eu-topo">
+          <h2 id="eu-titulo" class="so-leitor">Você na mesa</h2>
+          <label><span class="so-leitor">Seu nome</span><input name="nome" value="${esc(nome())}" maxlength="18" autocomplete="nickname" placeholder="Seu nome" enterkeyhint="done"></label>
+          ${total ? `<p><b>${total}</b> ${total === 1 ? 'partida' : 'partidas'}</p><p><b>${vitorias}</b> ${vitorias === 1 ? 'vitória' : 'vitórias'}</p>` : ''}
+          ${Avatar.desenha(Avatar.meu(), { nome: 'Seu avatar' })}
+        </div>
+        <button type="button" class="bloco" data-eu="monta">${Avatar.escolhido() ? 'Mudar avatar' : 'Montar meu avatar'}</button>
         ${Partidas ? Partidas.desenha(todas) : ''}
         ${caixaDaConta()}
-      </div>
-      <button type="button" class="fechar" data-eu="fecha" aria-label="Fechar">×</button>`;
+      </div>`;
+    ajustaNome();
+    $eu.querySelector('.ficha-rola').scrollTop = y;
     if (foco) $eu.querySelector('[name="nome"]').focus();
+  }
+
+  /** O nome é o título da folha: quanto mais comprido, menor a letra. */
+  function ajustaNome() {
+    const campo = $eu.querySelector('[name="nome"]');
+    if (campo) campo.style.fontSize = `${Math.max(22, Math.min(54, Math.round(300 / Math.max(5, (campo.value || campo.placeholder).length))))}px`;
   }
 
   /** O nome é o mesmo que os jogos já lembram: mudou aqui, vem preenchido lá. Numa mesa aberta, continua o de antes. */
@@ -136,6 +146,7 @@
     else if (b.dataset.eu === 'todas' || b.dataset.eu === 'menos') { todas = b.dataset.eu === 'todas'; mudou(); $eu.querySelector('.saida button').focus({ preventScroll: true }); }
     else monta();
   });
+  $eu.addEventListener('input', ajustaNome);
   $eu.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.name === 'nome') $eu.close(); });
   $eu.addEventListener('close', () => { guardaNome(); if (Conta) Conta.desiste(); desenhaBotao(); });
 
@@ -146,6 +157,9 @@
   Avatar.ouve(mudou);
   if (Conta) Conta.ouve(mudou);
   if (Partidas) Partidas.ouve(mudou);
+
+  /** Na mesa da turma, tocar em mim mesmo abre a minha folha (turma.js). */
+  window.Voce = { abre: abreFolha };
 
   desenhaBotao();
 })();

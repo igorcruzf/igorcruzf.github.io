@@ -104,56 +104,33 @@
   // ---------------------------------------------------------------- na folha da pessoa
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const conta = (n, um, muitos) => `${n} ${n === 1 ? um : muitos}`;
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-  function carimbo(em, i) {
+  function dia(em) {
     const d = new Date(em);
     const ano = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
-    // cada carimbo sai um pouco torto, e sempre do mesmo jeito
-    return `<time datetime="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}" style="--t:${[-3, 2, -1, 3, -2, 1][i % 6]}deg">${String(d.getDate()).padStart(2, '0')} ${MESES[d.getMonth()]}${ano}</time>`;
+    return `<time datetime="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}">${d.getDate()} ${MESES[d.getMonth()]}${ano}</time>`;
   }
 
+  /** A pilha do que a pessoa jogou, com ela em cima (voce.js), e a lista das partidas embaixo. */
   function desenha(tudo = false) {
     const catalogo = new Map((window.IGOTECA_JOGOS || []).map((j) => [j.id, j]));
-    const capa = (window.Mesa && window.Mesa.capa) || (() => '');
     const nome = (id) => esc((catalogo.get(id) || { nome: id }).nome);
     const de = (id, n) => { const { placar } = catalogo.get(id) || {}; return placar ? `${n} de ${placar}` : `${n}`; };
     const todas = lista();
-    const { total, vitorias, jogos } = resumo(todas);
+    const { total, jogos } = resumo(todas);
+    if (!total) return '<p class="bloco escuro">Nenhuma partida ainda. A próxima que for até o fim vira uma caixa aqui embaixo de você.</p>';
 
-    if (!total) {
-      return `
-        <section class="partidas" aria-labelledby="partidas-titulo">
-          <h3 id="partidas-titulo">Suas partidas</h3>
-          <div class="saida vazia"><p>Nenhuma partida ainda. A próxima que for até o fim aparece aqui.</p></div>
-        </section>`;
-    }
-
-    const fim = (p) => (p.fim === 'v' ? '<b class="venceu">Venceu</b>' : p.fim === 'd' ? 'Perdeu' : p.fim === 'e' ? 'Empatou' : p.pontos != null ? de(p.jogo, p.pontos) : 'Ninguém venceu');
-    const linha = (j) => {
-      const direita = j.disputas ? `<strong>${j.vitorias}<small>${j.vitorias === 1 ? 'vitória' : 'vitórias'}</small></strong>`
-        : j.melhor != null ? `<strong>${de(j.jogo, j.melhor)}<small>melhor placar</small></strong>` : '';
-      return `<li><i class="mini">${catalogo.has(j.jogo) ? capa(catalogo.get(j.jogo)) : ''}</i>
-        <span><b>${nome(j.jogo)}</b><small>${conta(j.vezes, 'partida', 'partidas')}${j.empates ? `, ${conta(j.empates, 'empate', 'empates')}` : ''}</small></span>${direita}</li>`;
-    };
+    const fim = (p) => (p.fim === 'v' ? '<b>Venceu</b>' : p.fim === 'd' ? 'Perdeu' : p.fim === 'e' ? 'Empatou' : p.pontos != null ? de(p.jogo, p.pontos) : 'Ninguém venceu');
     const visiveis = tudo ? todas : todas.slice(0, ULTIMAS);
+    const pilha = window.Mesa && window.Mesa.pilhaDePartidas ? window.Mesa.pilhaDePartidas(jogos) : '';
 
-    return `
-      <section class="partidas" aria-labelledby="partidas-titulo">
-        <h3 id="partidas-titulo">Suas partidas</h3>
-        <ul class="numeros">
-          <li><b>${total}</b>${total === 1 ? 'partida' : 'partidas'}</li>
-          <li><b>${vitorias}</b>${vitorias === 1 ? 'vitória' : 'vitórias'}</li>
-          <li><b>${jogos.length}</b>${jogos.length === 1 ? 'jogo' : 'jogos'}</li>
-        </ul>
-        <ul class="por-jogo">${jogos.map(linha).join('')}</ul>
-        <div class="saida">
-          <h4>${tudo ? 'Todas' : 'Últimas'}</h4>
-          <ol>${visiveis.map((p, i) => `<li>${carimbo(p.em, i)}<span>${nome(p.jogo)}</span><em>${fim(p)}</em></li>`).join('')}</ol>
-          ${total > ULTIMAS ? `<button type="button" data-eu="${tudo ? 'menos' : 'todas'}">${tudo ? 'Ver só as últimas' : `Ver todas as ${total}`}</button>` : ''}
-        </div>
-        <p class="onde">Conta a partida que vai até o fim, com cada um no seu celular. Quem está na mesa com você vê os números de cada jogo. As datas, só você.</p>
+    return `${pilha}
+      <section class="saida" aria-labelledby="partidas-titulo">
+        <h3 id="partidas-titulo">${tudo ? 'Todas as partidas' : 'Últimas partidas'}</h3>
+        <ol>${visiveis.map((p) => `<li>${dia(p.em)}<span>${nome(p.jogo)}</span><em>${fim(p)}</em></li>`).join('')}</ol>
+        ${total > ULTIMAS ? `<button type="button" data-eu="${tudo ? 'menos' : 'todas'}">${tudo ? 'Ver só as últimas' : `Ver todas as ${total}`}</button>` : ''}
+        <p>Conta a partida que vai até o fim, com cada um no seu celular. Quem está na mesa com você vê os números de cada jogo. As datas, só você.</p>
       </section>`;
   }
 

@@ -211,7 +211,7 @@
           <h3>Como se joga</h3>
           <ol class="passos">${j.passos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
           ${j.observacao ? `<p class="obs">${esc(j.observacao)}</p>` : ''}
-          <p class="credito">${credito}${j.repo ? ` <a href="${esc(j.repo)}" target="_blank" rel="noopener">Ver o código</a>` : ''}</p>
+          ${credito ? `<p class="credito">${credito}</p>` : ''}
         </div>
       </div>
       <div class="ficha-pe"><div class="ficha-faz"></div><button type="button" class="guarda" data-acao="fechar">Fechar</button></div>`;

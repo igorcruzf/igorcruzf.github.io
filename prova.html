@@ -4,6 +4,7 @@
 const q=new URLSearchParams(location.search);const W=+q.get('w')||360,H=+q.get('h')||720;
 const css=(w,t)=>w.document.head.insertAdjacentHTML('beforeend',`<style>${t}</style>`);
 const clica=(w,s,i=0)=>{const e=w.document.querySelectorAll(s)[i];if(e)e.click();else console.log('sem',s)};
+if(q.get('z')){document.body.style.cssText='zoom:'+q.get('z')+';padding:0;gap:0;background:#D9262B';css({document},'figcaption{display:none}')} // de perto, para a imagem
 const espera=(ms)=>new Promise(r=>setTimeout(r,ms));
 const dedo=async(w,alvo,dy,passos=8,solta=true)=>{const r=alvo.getBoundingClientRect();const x=r.left+r.width/2,y0=r.top+Math.min(40,r.height/2);const ev=(t,y)=>alvo.dispatchEvent(new w.TouchEvent(t,{bubbles:true,composed:true,cancelable:true,touches:t==='touchend'?[]:[new w.Touch({identifier:1,target:alvo,clientX:x,clientY:y})],changedTouches:[new w.Touch({identifier:1,target:alvo,clientX:x,clientY:y})]}));ev('touchstart',y0);for(let i=1;i<=passos;i++){ev('touchmove',y0+dy*i/passos);await espera(30)}if(solta)ev('touchend',y0+dy)};
 const V={
@@ -41,6 +42,9 @@ const C={
  pouco:async w=>{clica(w,'[data-abrir=kraken]');await espera(600);await dedo(w,w.document.querySelector('.ficha-capa'),60,14);await espera(500);w.document.title='ficha '+(w.document.querySelector('#ficha').open?'aberta':'FECHOU')},
  volta:async w=>{clica(w,'[data-abrir=kraken]');await espera(600);w.history.back();await espera(500);w.document.title='ficha '+(w.document.querySelector('#ficha').open?'ABERTA':'fechou')+' hash['+w.location.hash+']'},
  eu:async w=>{clica(w,'#voce');await espera(300);if(!w.document.querySelector('#eu').open){w.document.querySelector('#igoteca-avatar').shadowRoot.querySelector('[data-faz=guarda]').click();await espera(300);clica(w,'#voce')}},
+ folhaTime:async w=>{w.Avatar.guarda(IGO);await espera(200);clica(w,'#voce')},
+ montaTime:async w=>{w.Avatar.guarda(IGO);await espera(200);clica(w,'#voce');await espera(300);clica(w,'[data-eu=monta]');await espera(400);const r=w.document.querySelector('#igoteca-avatar').shadowRoot;[...r.querySelectorAll('[role=tab]')].find(x=>x.textContent.trim()==='Roupa').click()},
+ jogoTime:async w=>{const s=w.Avatar.sorteia;let i=0;w.Avatar.sorteia=(k)=>/^k/.test(k)?w.Avatar.limpa([IGO,{...GICA,roupa:'listrada',corpo:'gordo'},{...DECO,roupa:'time',corpo:'magro'},{...ELISA,roupa:'xadrez'},{...IGO,roupa:'cortavento',corpo:'gordinho'},{...GICA,roupa:'sueter'}][i++%6]):s(k);const r=jogo(w);r.querySelector('.aba').click()},
  avatar:async w=>{clica(w,'#voce');await espera(300);if(w.document.querySelector('#eu').open)clica(w,'[data-eu=monta]')},
  convite:async w=>{clica(w,'[data-mesa=convida]')},
  pessoa:async w=>{clica(w,'.pessoa')},

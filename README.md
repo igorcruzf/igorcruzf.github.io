@@ -39,6 +39,8 @@ O jogo que usa o `base.js` já sai ligado à Mesa, e só diz o que é dele (`rul
   trocou de jogo sumir, outra pessoa abre a sala.
 - `Mesa.convite()` e `Mesa.botao(classe)` são os mesmos botões dentro do jogo.
 - Sem `regras`, como no Academia, o "Como se joga" da aba usa os `passos` do jogo em `jogos.js`.
+- Toda folha fecha no pé, ao alcance do polegar, e também puxando para baixo (`Mesa.arrasta(dialog, { rola, onde, fecha })`), tocando fora
+  ou com o voltar do celular.
 - `--mesa-aba-topo` e `--mesa-aba-base`, no CSS do jogo, mudam a altura da aba.
 
 Quem chega pelo convite de um jogo recebe também a mesa de onde ele veio (`?mesa=`), para saber voltar. Um jogo de um

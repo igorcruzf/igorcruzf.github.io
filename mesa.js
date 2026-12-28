@@ -351,6 +351,9 @@
     }).join('')}</ul>`;
   }
 
+  /** O meio círculo na borda de cima de toda folha, como o das caixas de jogo: é por ali que o polegar puxa. */
+  const RECORTE = 'radial-gradient(circle 24px at 50% -7px, transparent 97%, #000)';
+
   const CAIXAS_CSS = `
 .caixas { list-style: none; margin: 0; padding: 0; }
 .caixa {
@@ -617,6 +620,8 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
   overflow: auto;
   overscroll-behavior: contain;
   background: #D9262B;
+  -webkit-mask: ${RECORTE};
+  mask: ${RECORTE};
 }
 .folha::backdrop { background: rgba(26, 4, 6, .66); }
 .folha[open] { animation: sobe .3s cubic-bezier(.2, .9, .25, 1); }
@@ -625,10 +630,13 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
 @keyframes surge { from { opacity: 0; } }
 @media (min-width: 620px) { .folha { margin: auto; } }
 .miolo { padding: 20px 20px max(24px, env(safe-area-inset-bottom)); }
-.cabeca { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: -20px -20px 14px 0; }
-.cabeca h2 { flex: 1; min-width: 0; padding-top: 14px; font: 400 30px/1.02 'Gasoek One', 'Familjen Grotesk', system-ui, sans-serif; letter-spacing: -.005em; overflow-wrap: break-word; }
-.redondo { flex: none; align-self: flex-start; width: 52px; height: 52px; padding: 0 0 3px; border: 0; background: #FFFFFF; color: #2B0A0C; font-weight: 700; font-size: 28px; line-height: 1; }
-.redondo:first-child { margin-left: -20px; }
+.cabeca { margin: 10px 0 14px; }
+.cabeca h2 { font: 400 30px/1.02 'Gasoek One', 'Familjen Grotesk', system-ui, sans-serif; letter-spacing: -.005em; overflow-wrap: break-word; }
+/* fechar fica no pé, onde o polegar está. Em cima, o recorte de tirar a tampa: dá para puxar a folha para baixo */
+.sai { position: sticky; bottom: 0; z-index: 3; display: flex; gap: 2px; padding-bottom: env(safe-area-inset-bottom); background: #5E070D; }
+.sai button { flex: 1; min-height: 54px; padding: 0 16px; border: 0; background: #8C0F17; color: inherit; font-weight: 700; font-size: 17px; }
+.sai button:active { background: #5E070D; }
+.sai :focus-visible { outline-offset: -5px; }
 .leve { font-size: 15px; }
 .meio { text-align: center; }
 /* os botões são caixas brancas, uma em cima da outra */
@@ -662,7 +670,8 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
 .folha.lendo { background: var(--regras-fundo, #FFFFFF); color: var(--regras-letra, #2B0A0C); }
 .lendo .cabeca h2 { font-family: var(--regras-fonte, 'Gasoek One', 'Familjen Grotesk', system-ui, sans-serif); }
 .lendo :focus-visible { outline-color: var(--regras-titulo, #C4161C); }
-.lendo .redondo { background: var(--regras-carta, #F3EFEE); color: inherit; }
+.lendo .sai { background: var(--regras-linha, #E3D9D6); }
+.lendo .sai button { background: var(--regras-carta, #F3EFEE); }
 .folha.guia { height: min(92dvh, 860px); }
 .fichas { position: sticky; top: 0; z-index: 2; margin: 0 -20px 6px; padding: 8px 20px; background: var(--regras-barra, #FFFFFF); }
 .fichas div { display: flex; background: var(--regras-carta, #F3EFEE); }
@@ -728,6 +737,7 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
 .folha.aberto { background: var(--cor); color: var(--tinta); }
 .aberto .janela { border-color: var(--base); }
 .aberto :focus-visible { outline-color: var(--tinta); }
+.aberto .sai, .aberto .sai button { background: var(--base); }
 .aberto .botao { background: var(--tinta); box-shadow: inset 0 -7px 0 rgba(0, 0, 0, .22); color: var(--cor); }
 
 /* ---------- cena: a mesa trocando de jogo ---------- */
@@ -837,6 +847,60 @@ button.pessoa:active svg { transform: translateY(-4px); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, *::backdrop { animation: none !important; transition: none !important; } }
 `;
 
+  // ---------------------------------------------------------------- fechar puxando
+
+  /** A folha desce, de onde estiver, e só então fecha. */
+  function desce(quem, fecha, de = 0) {
+    if (quem.dataset.desce) return;
+    if (semAnimacao() || !quem.animate) { fecha(); return; }
+    quem.dataset.desce = '1';
+    let foi = false;
+    const vai = quem.animate([{ transform: `translateY(${de}px)` }, { transform: `translateY(${quem.offsetHeight + 40}px)` }], { duration: 190, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
+    const fim = () => {
+      if (foi) return;
+      foi = true;
+      delete quem.dataset.desce;
+      fecha();
+      quem.style.removeProperty('transform');
+      vai.cancel();
+    };
+    vai.onfinish = fim;
+    setTimeout(fim, 400); // aba escondida não anima
+  }
+
+  /**
+   * Puxar para baixo com o dedo fecha. `rola`: o que rola dentro (só puxa com ele no alto; sem isso, é a própria folha).
+   * `onde`: só dá para puxar por aí (sem isso, pela folha toda).
+   */
+  function arrasta(quem, { rola = '', onde = '', fecha }) {
+    let p = null;
+    const solta = (e) => {
+      const { vai, y, em } = p || {};
+      p = null;
+      if (!vai) return;
+      const longe = Math.max(0, vai - y);
+      if (e.type === 'touchend' && (longe > 110 || (longe > 30 && longe / Math.max(1, e.timeStamp - em) > 0.45))) { desce(quem, fecha, longe); return; }
+      quem.style.removeProperty('transform');
+      if (quem.animate && !semAnimacao()) quem.animate([{ transform: `translateY(${longe}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2, .9, .3, 1)' });
+    };
+    quem.addEventListener('touchstart', (e) => {
+      const [t] = e.touches;
+      const r = rola ? quem.querySelector(rola) : quem;
+      p = e.touches.length === 1 && !quem.dataset.desce && (!r || r.scrollTop <= 0) && (!onde || e.target.closest(onde)) ? { x: t.clientX, y: t.clientY, em: e.timeStamp, vai: 0 } : null;
+    }, { passive: true });
+    quem.addEventListener('touchmove', (e) => {
+      if (!p) return;
+      const [t] = e.touches;
+      const dy = t.clientY - p.y;
+      if (!p.vai && (dy <= 0 || dy < Math.abs(t.clientX - p.x))) { if (dy || t.clientX !== p.x) p = null; return; } // rolando, ou de lado
+      if (e.cancelable) e.preventDefault();
+      p.vai = Math.max(p.y, t.clientY);
+      quem.style.transform = `translateY(${p.vai - p.y}px)`;
+    }, { passive: false });
+    quem.addEventListener('touchend', solta);
+    quem.addEventListener('touchcancel', solta);
+  }
+
   // ---------------------------------------------------------------- palco
 
   const CORES = ['#FF8A5B', '#6EC6FF', '#FFD447', '#8EDB8A', '#F59BC6', '#B9A5FF', '#5ED6C4', '#FFB13D', '#E6E36A', '#9BC1FF', '#FF9C9C', '#C6E88B'];
@@ -859,6 +923,7 @@ button.pessoa:active svg { transform: translateY(-4px); }
     aba = raiz.querySelector('.aba');
     raiz.addEventListener('keydown', setas);
     folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
+    arrasta(folha, { fecha: () => folha.close() });
     folha.addEventListener('close', () => { if (!folha.open) tela = null; });
     cena.addEventListener('cancel', (e) => e.preventDefault()); // Esc não decide pela pessoa
     raiz.addEventListener('click', (e) => {
@@ -1404,7 +1469,8 @@ button.pessoa:active svg { transform: translateY(-4px); }
     const { faz, id } = (folha.open && raiz.activeElement && raiz.activeElement.dataset) || {};
     folha.className = `folha ${classe}`;
     folha.removeAttribute('style');
-    folha.innerHTML = `<div class="miolo${parado ? ' parado' : ''}">${html}</div>`;
+    const volta = (html.match(/data-volta="(\w+)"/) || [])[1];
+    folha.innerHTML = `<div class="miolo${parado ? ' parado' : ''}">${html}</div><div class="sai">${volta ? `<button data-faz="${volta}">Voltar</button>` : ''}<button data-faz="fecha">Fechar</button></div>`;
     folha.scrollTop = y;
     tela = { nome, redesenha };
     if (!folha.open) { folha.showModal(); return; }
@@ -1412,7 +1478,8 @@ button.pessoa:active svg { transform: translateY(-4px); }
     const mesmo = parado && faz && [...folha.querySelectorAll('[data-faz]')].find((b) => b.dataset.faz === faz && b.dataset.id === id);
     (mesmo || folha.querySelector('#titulo')).focus({ preventScroll: true });
   }
-  const cabeca = (titulo, volta) => `<div class="cabeca">${volta ? `<button class="redondo" data-faz="${volta}" aria-label="Voltar">‹</button>` : ''}<h2 id="titulo" tabindex="-1" autofocus>${titulo}</h2><button class="redondo" data-faz="fecha" aria-label="Fechar">×</button></div>`;
+/** `volta`: o que o "Voltar" do pé faz (sem isso, o pé só tem o "Fechar"). */
+  const cabeca = (titulo, volta) => `<div class="cabeca"${volta ? ` data-volta="${volta}"` : ''}><h2 id="titulo" tabindex="-1" autofocus>${titulo}</h2></div>`;
 
   /** QR code e link da sala. Devolve false se não há sala (o jogo usa o convite antigo). */
   function convite() {
@@ -1830,7 +1897,7 @@ button.pessoa:active svg { transform: translateY(-4px); }
   });
 
   const acoes = {
-    fecha: () => folha.close(),
+    fecha: () => desce(folha, () => folha.close()),
     regras: () => abreRegras(true),
     trecho: (b) => abreParte(Number(b.dataset.id)),
     estante,
@@ -1951,7 +2018,7 @@ button.pessoa:active svg { transform: translateY(-4px); }
     relogioAviso = setTimeout(() => { fechaAvisoVolta(); escondeLembrete(); }, 7000);
   });
 
-  window.Mesa = { capa, CAPAS_CSS, caixa, cores, CAIXAS_CSS, pilhaDePartidas, figura, podeLevar, leva: (b) => { monta(); acoes.leva(b); }, conecta, desconecta, convite, regras, comoSeJoga: () => abreRegras(), estante, sorteio, botao, botaoPassa, passa: pessoa, recebe, chegada, detalhe, vai: acoes.irTambem, jaVi: marcaVisto, CORES, inicial, qrMatriz };
+  window.Mesa = { capa, CAPAS_CSS, caixa, cores, CAIXAS_CSS, arrasta, desce, pilhaDePartidas, figura, podeLevar, leva: (b) => { monta(); acoes.leva(b); }, conecta, desconecta, convite, regras, comoSeJoga: () => abreRegras(), estante, sorteio, botao, botaoPassa, passa: pessoa, recebe, chegada, detalhe, vai: acoes.irTambem, jaVi: marcaVisto, CORES, inicial, qrMatriz };
 
   try { abreChegada(); } catch (e) { console.error(e); fechaCena(); }
 })();

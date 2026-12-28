@@ -20,7 +20,6 @@
 
   const filtros = Object.assign({ gente: 0, celulares: '', tipo: '', categoria: '' }, ler());
   if (filtros.categoria && !CATEGORIAS[filtros.categoria]) filtros.categoria = '';
-  if (filtros.categoria && filtros.tipo) filtros.tipo = ''; // os dois dividem o mesmo campo
 
   function ler() {
     try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; }
@@ -67,49 +66,111 @@
 
   const algumFiltro = () => Boolean(filtros.gente || filtros.celulares || filtros.tipo || filtros.categoria);
 
-  // O jeito de jogar e as categorias (só as que têm algum jogo) num campo só.
-  const CAMPO = {
-    tipo: [['coop', 'Cooperativo'], ['versus', 'Competitivo']],
-    categoria: Object.entries(CATEGORIAS).filter(([c]) => JOGOS.some((j) => categorias(j).includes(c))),
+  const FONE = '<path d="M7 3h10v18H7z"/>';
+  const icone = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  /** As opções da gaveta: [valor, nome, como fica no resumo, desenho]. De assunto, só os que têm algum jogo. */
+  const OPCOES = {
+    categoria: Object.entries(CATEGORIAS).filter(([c]) => JOGOS.some((j) => categorias(j).includes(c))).map(([c, nome]) => [c, nome, nome.toLowerCase(), '']),
+    celulares: [
+      ['cada', 'Um cada', 'um celular cada', icone('<path d="M2.500 5h8v14h-8zM13.500 5h8v14h-8z"/>')],
+      ['um', 'Um só', 'um celular só', icone(FONE)],
+      ['tela', 'Tela na mesa', 'tela na mesa', icone('<path d="M2.500 5h19v12h-19zM8 20.500h8"/>')],
+    ],
+    tipo: [['coop', 'Cooperativo', 'cooperativo', ''], ['versus', 'Competitivo', 'competitivo', '']],
   };
-  $('#tipos').innerHTML = '<option value="">Qualquer</option>' + Object.entries(CAMPO)
-    .map(([f, l]) => `<optgroup label="${f === 'tipo' ? 'Jeito' : 'Assunto'}">${l.map(([v, nome]) => `<option value="${f}:${esc(v)}">${esc(nome)}</option>`).join('')}</optgroup>`).join('');
+  for (const [f, l] of Object.entries(OPCOES)) {
+    $(`[data-filtro="${f}"]`).innerHTML = l.map(([v, nome, , desenho]) => `<button type="button" class="taco" data-valor="${esc(v)}">${desenho}<span>${esc(nome)}</span><b></b></button>`).join('');
+  }
 
-  function passa(j) {
-    if (filtros.celulares && !modos(j).includes(filtros.celulares)) return false;
-    if (filtros.tipo && !tipos(j).includes(filtros.tipo)) return false;
-    if (filtros.categoria && !categorias(j).includes(filtros.categoria)) return false;
-    if (filtros.gente) {
+  function passa(j, com = filtros) {
+    if (com.celulares && !modos(j).includes(com.celulares)) return false;
+    if (com.tipo && !tipos(j).includes(com.tipo)) return false;
+    if (com.categoria && !categorias(j).includes(com.categoria)) return false;
+    if (com.gente) {
       const [min, max] = j.jogadores;
-      if (filtros.gente < min) return false;
-      if (max != null && filtros.gente > max) return false;
+      if (com.gente < min) return false;
+      if (max != null && com.gente > max) return false;
     }
     return true;
   }
+  const quantas = (n) => (n === 1 ? '1 caixa' : `${n} caixas`);
+
+  const $chao = $('#chao');
+  const aberta = () => $chao.classList.contains('aberta'); // a gaveta (no computador ela fica sempre à vista)
 
   function desenhaFiltros() {
-    $('#gente').textContent = filtros.gente || '?';
-    $('#gente').setAttribute('aria-label', filtros.gente ? (filtros.gente === 1 ? '1 pessoa' : `${filtros.gente} pessoas`) : 'Qualquer número de pessoas');
-    document.querySelector('[data-acao="menos"]').disabled = !filtros.gente;
-    document.querySelector('[data-acao="mais"]').disabled = filtros.gente >= MAX_GENTE;
-    $('[data-filtro="celulares"]').value = filtros.celulares;
-    $('#tipos').value = filtros.tipo ? `tipo:${filtros.tipo}` : filtros.categoria ? `categoria:${filtros.categoria}` : '';
+    const n = JOGOS.filter((j) => passa(j)).length;
+    const { gente } = filtros;
+    $('#gente').innerHTML = `<b>${gente || '?'}</b>${gente === 1 ? 'pessoa' : 'pessoas'}`;
+    $('#gente').setAttribute('aria-label', gente ? (gente === 1 ? '1 pessoa' : `${gente} pessoas`) : 'Qualquer número de pessoas');
+    $('[data-acao="menos"]').disabled = !gente;
+    $('[data-acao="mais"]').disabled = gente >= MAX_GENTE;
+    // Cada opção diz quantas caixas sobram com ela, somada ao que já está ligado. A que não deixa nenhuma apaga.
+    document.querySelectorAll('.taco').forEach((b) => {
+      const f = b.parentElement.dataset.filtro;
+      const v = b.dataset.valor;
+      const ligado = filtros[f] === v;
+      const sobram = JOGOS.filter((j) => passa(j, { ...filtros, [f]: v })).length;
+      b.setAttribute('aria-pressed', String(ligado));
+      b.disabled = !sobram && !ligado;
+      b.querySelector('b').textContent = sobram;
+      b.setAttribute('aria-label', `${b.querySelector('span').textContent}, ${quantas(sobram)}`);
+    });
+    const ligados = Object.keys(OPCOES).map((f) => (OPCOES[f].find(([v]) => v === filtros[f]) || [])[2]).filter(Boolean);
+    const algum = algumFiltro();
+    const resumo = ligados.join(', ');
+    $('#filtrar').innerHTML = aberta() ? `<b>${n ? `Ver ${quantas(n)}` : 'Nenhuma serve'}</b>`
+      : `<b>${algum ? (n ? quantas(n) : 'Nenhuma serve') : 'Filtrar'}</b><small>${esc(resumo ? resumo[0].toUpperCase() + resumo.slice(1) : algum ? 'Filtrar mais' : quantas(n))}</small>`;
+    $('#filtrar').setAttribute('aria-expanded', String(aberta()));
+    $('#limpar').disabled = !algum;
+    $('#contagem').textContent = algum ? (n ? `${n === 1 ? 'Serve' : 'Servem'} ${quantas(n)}` : 'Nenhuma caixa serve') : '';
   }
 
   // ---------- estante ----------
 
   const PILHA = [...JOGOS].sort((a, b) => (a.minutos || 0) - (b.minutos || 0)); // as rápidas em cima, as demoradas embaixo
+  $('#estante').innerHTML = PILHA.map((j, i) => `<li data-jogo="${esc(j.id)}"><div>${caixa(j, {
+    i, tag: 'a', atributos: `href="#${esc(j.id)}" data-abrir="${esc(j.id)}" aria-label="${esc(j.nome)}, ${esc(textoJogadores(j))}${j.minutos ? `, uns ${j.minutos} minutos` : ''}"`,
+  })}</div></li>`).join('');
 
+  /** A caixa que não serve sai da pilha, e as de cima descem. */
   function desenhaEstante() {
-    const lista = PILHA.filter(passa);
-    $('#estante').innerHTML = lista.map((j, i) => `<li>${caixa(j, {
-      i, tag: 'a', atributos: `href="#${esc(j.id)}" data-abrir="${esc(j.id)}" aria-label="${esc(j.nome)}, ${esc(textoJogadores(j))}${j.minutos ? `, uns ${j.minutos} minutos` : ''}"`,
-    })}</li>`).join('');
-    $('#vazio').hidden = lista.length > 0;
-    $('#sorteia').disabled = !Mesa || lista.length < 2;
-    $('#serve').hidden = !algumFiltro();
-    $('#contagem').textContent = !algumFiltro() ? '' : lista.length === JOGOS.length ? 'Todas as caixas servem'
-      : !lista.length ? 'Nenhuma caixa serve' : lista.length === 1 ? 'Uma caixa serve' : `${lista.length} caixas servem`;
+    let n = 0;
+    PILHA.forEach((j, i) => {
+      const serve = passa(j);
+      n += serve;
+      $('#estante').children[i].classList.toggle('sai', !serve);
+    });
+    $('#vazio').hidden = n > 0;
+    $('#sorteia').disabled = !Mesa || n < 2;
+  }
+
+  /** Com a gaveta aberta, a pilha fica à vista em cima dela enquanto as caixas entram e saem. */
+  let ate = 0;
+  function mostraPilha() {
+    if (!window.requestAnimationFrame || !window.matchMedia('(max-width: 899px)').matches) return;
+    const jaIa = ate > performance.now();
+    ate = performance.now() + 420;
+    if (jaIa) return;
+    const passo = () => {
+      const alvo = Math.min($('#estante').getBoundingClientRect().top + window.scrollY - 6, document.documentElement.scrollHeight - window.innerHeight);
+      const falta = alvo - window.scrollY;
+      window.scrollTo(0, Math.abs(falta) < 2 ? alvo : window.scrollY + falta * 0.28);
+      if (performance.now() < ate) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+
+  let vigia = null; // o voltar do celular fecha a gaveta
+  function gaveta(abre) {
+    if (abre === aberta()) return;
+    $chao.classList.toggle('aberta', abre);
+    if (abre && window.CloseWatcher) {
+      vigia = new window.CloseWatcher();
+      vigia.onclose = () => { vigia = null; gaveta(false); };
+    } else if (vigia) { const v = vigia; vigia = null; v.onclose = null; v.destroy(); }
+    desenhaFiltros();
+    mostraPilha();
   }
 
   // ---------- ficha (detalhes) ----------
@@ -120,15 +181,16 @@
 
   /** O pé da ficha: o link do jogo ou, com a mesa aberta, levar a turma (turma.js). Só redesenha quando muda. */
   function desenhaPe() {
-    const pe = ficha.querySelector('.ficha-pe');
+    const pe = ficha.querySelector('.ficha-faz');
     if (!aberto || !pe) return;
     const mesa = window.Turma && Turma.podeLevar ? Turma.podeLevar(aberto.id) : null;
     const html = !mesa
-      ? `<a class="joga" href="${esc(aberto.url)}" data-jogar="${esc(aberto.id)}">Jogar ${esc(aberto.nome)}</a>`
+      ? `<a class="joga" href="${esc(aberto.url)}" data-jogar="${esc(aberto.id)}" aria-label="Jogar ${esc(aberto.nome)}">Jogar</a>`
       : `${mesa.nota ? `<p>${esc(mesa.nota)}</p>` : ''}${mesa.pode ? `<button type="button" class="joga" data-levar data-id="${esc(aberto.id)}">${esc(mesa.texto)}</button>` : ''}`;
     if (pe.dataset.html === html) return;
     pe.dataset.html = html;
     pe.innerHTML = html;
+    pe.classList.toggle('so-nota', !!mesa && !mesa.pode);
   }
 
   function abreFicha(id) {
@@ -138,8 +200,8 @@
     const credito = !j.baseadoEm ? '' : j.baseadoEm !== j.nome ? `Versão digital de ${esc(j.baseadoEm)}.` : 'Versão digital do jogo de tabuleiro.';
     ficha.style.cssText = cores(j);
     ficha.innerHTML = `
-      <button type="button" class="fechar" data-acao="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-      <div class="ficha-rola">
+      <div class="borda" data-acao="fechar" aria-hidden="true"></div>
+      <div class="ficha-rola" tabindex="-1" autofocus>
         <div class="ficha-capa">${capa(j)}</div>
         <div class="ficha-corpo">
           <h2 id="ficha-nome"${Mesa && !CAPA_SEM_NOME.includes(j.capa) ? ' class="so-leitor"' : ''}>${esc(j.nome)}</h2>
@@ -152,7 +214,7 @@
           <p class="credito">${credito}${j.repo ? ` <a href="${esc(j.repo)}" target="_blank" rel="noopener">Ver o código</a>` : ''}</p>
         </div>
       </div>
-      <div class="ficha-pe"></div>`;
+      <div class="ficha-pe"><div class="ficha-faz"></div><button type="button" class="guarda" data-acao="fechar">Fechar</button></div>`;
     desenhaPe();
     if (!ficha.open) ficha.showModal();
     document.title = `${j.nome} · Igoteca`;
@@ -161,14 +223,18 @@
   function fechaFicha() {
     if (ficha.open) ficha.close();
   }
+  const desce = Mesa && Mesa.desce ? () => Mesa.desce(ficha, fechaFicha) : fechaFicha;
+  if (Mesa && Mesa.arrasta) Mesa.arrasta(ficha, { rola: '.ficha-rola', fecha: fechaFicha });
 
+  let empurrou = false; // abrir a ficha pôs uma página no histórico: o voltar do celular fecha, e fechar tira ela de lá
   ficha.addEventListener('close', () => {
     aberto = null;
     document.title = 'Igoteca · ludoteca virtual';
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (!location.hash) empurrou = false;
+    else if (empurrou) { empurrou = false; history.back(); } else history.replaceState(null, '', location.pathname + location.search);
   });
   ficha.addEventListener('click', (e) => {
-    if (e.target === ficha || e.target.closest('[data-acao="fechar"]')) fechaFicha();
+    if (e.target === ficha || e.target.closest('[data-acao="fechar"]')) desce();
   });
 
   function segueHash() {
@@ -190,7 +256,7 @@
     if (abrir) {
       e.preventDefault();
       if (location.hash.slice(1) === abrir.dataset.abrir) abreFicha(abrir.dataset.abrir);
-      else location.hash = abrir.dataset.abrir;
+      else { empurrou = !location.hash; location.hash = abrir.dataset.abrir; }
       return;
     }
     // Com a mesa aberta, "Jogar" leva a turma inteira (turma.js). Ctrl+clique segue abrindo em outra aba.
@@ -205,7 +271,8 @@
       const a = acao.dataset.acao;
       if (a === 'menos') filtros.gente = filtros.gente <= MIN_GENTE ? 0 : filtros.gente - 1;
       else if (a === 'mais') filtros.gente = filtros.gente ? Math.min(MAX_GENTE, filtros.gente + 1) : 2;
-      else if (a === 'sorteia') { Mesa.sorteio(JOGOS.filter(passa)); return; }
+      else if (a === 'sorteia') { Mesa.sorteio(JOGOS.filter((j) => passa(j))); return; }
+      else if (a === 'gaveta') { gaveta(!aberta()); return; }
       else if (a === 'limpar') { filtros.gente = 0; filtros.celulares = ''; filtros.tipo = ''; filtros.categoria = ''; }
       else return;
       minhaGente = filtros.gente;
@@ -213,24 +280,22 @@
       atualiza();
       return;
     }
-  });
-
-  document.querySelectorAll('select[data-filtro]').forEach((campo) => campo.addEventListener('change', () => {
-    if (campo.dataset.filtro === 'celulares') filtros.celulares = campo.value;
-    else {
-      const [f, v] = campo.value.split(':');
-      filtros.tipo = f === 'tipo' ? v : '';
-      filtros.categoria = f === 'categoria' ? v : '';
+    const taco = e.target.closest('.taco');
+    if (taco) {
+      const f = taco.parentElement.dataset.filtro;
+      filtros[f] = filtros[f] === taco.dataset.valor ? '' : taco.dataset.valor; // tocar de novo desfaz
+      atualiza();
     }
-    atualiza();
-  }));
+  });
 
   function atualiza() {
     salvar();
     desenhaFiltros();
     desenhaEstante();
+    if (aberta()) mostraPilha();
   }
 
+  if (Mesa && Mesa.arrasta) Mesa.arrasta($('#gaveta'), { fecha: () => gaveta(false) });
   atualiza();
   if (window.Turma) {
     // A pilha acompanha a mesa: com duas pessoas ou mais, mostra o que serve para quem está nela.

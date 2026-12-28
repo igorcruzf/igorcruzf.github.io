@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Familjen+Grotesk:wght@400..700&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Archivo:wght@900&family=Jacques+Francois+Shadow&family=Mountains+of+Christmas:wght@700&family=Baloo+2:wght@800&family=Archivo+Black&family=Big+Shoulders+Stencil+Display:wght@800&family=Bowlby+One&family=Righteous&family=Lilita+One&family=Cinzel:wght@900&family=Grenze+Gotisch:wght@900&family=Caprasimo&family=Unbounded:wght@800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div class="parede">
@@ -34,39 +34,41 @@
       <div class="em-cima"><button type="button" class="voce" id="voce" hidden></button></div>
       <section class="mesa" id="mesa" aria-label="Mesa da turma" hidden></section>
       <ul class="caixas" id="estante" aria-label="Os jogos, dos mais rápidos para os mais demorados"></ul>
-      <div class="vazio" id="vazio" hidden><p>Nenhuma caixa serve para essa combinação.</p></div>
+      <div class="vazio" id="vazio" hidden><p>Nenhuma caixa serve para essa combinação.</p><button type="button" data-acao="limpar">Mostrar todas</button></div>
     </main>
 
-    <section class="chao" aria-label="Filtrar jogos">
-      <div class="serve" id="serve" hidden><p id="contagem" aria-live="polite"></p><button type="button" data-acao="limpar">Mostrar todas</button></div>
-      <div class="quantos" role="group" aria-label="Quantas pessoas">
-        <span>Somos</span>
-        <div>
+    <section class="chao" id="chao" aria-label="Filtrar jogos">
+      <p class="so-leitor" id="contagem" aria-live="polite"></p>
+      <div class="gaveta" id="gaveta">
+        <div class="tacos" data-filtro="categoria" role="group" aria-label="Assunto"></div>
+        <div class="tacos" data-filtro="celulares" role="group" aria-label="Celulares"></div>
+        <div class="tacos" data-filtro="tipo" role="group" aria-label="Jeito de jogar"></div>
+      </div>
+      <div class="barra">
+        <div class="quantos" role="group" aria-label="Quantas pessoas">
           <button type="button" data-acao="menos" aria-label="Menos uma pessoa">−</button>
-          <output id="gente" aria-live="polite">?</output>
+          <output id="gente" aria-live="polite"></output>
           <button type="button" data-acao="mais" aria-label="Mais uma pessoa">+</button>
         </div>
+        <button type="button" class="filtrar" id="filtrar" data-acao="gaveta" aria-expanded="false" aria-controls="gaveta"></button>
+        <button type="button" class="limpar" id="limpar" data-acao="limpar">Limpar</button>
+        <button type="button" class="dado" id="sorteia" data-acao="sorteia" aria-label="Sortear um jogo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 12V29L20 38 4 29V12Z" fill="#fff"/><path d="M20 20 36 12V29L20 38Z" fill="#E3B3AA"/><path d="M20 20 4 12V29L20 38Z" fill="#FCE6E0"/><g fill="#5E070D"><ellipse cx="20" cy="11.500" rx="3" ry="1.800"/><ellipse cx="9" cy="20" rx="1.600" ry="2.400"/><ellipse cx="15" cy="30" rx="1.600" ry="2.400"/><ellipse cx="25" cy="24" rx="1.600" ry="2.400"/><ellipse cx="28" cy="27.500" rx="1.600" ry="2.400"/><ellipse cx="31" cy="31" rx="1.600" ry="2.400"/></g></svg></button>
       </div>
-      <label><span>Celulares</span><select data-filtro="celulares">
-        <option value="">Tanto faz</option><option value="cada">Um cada</option><option value="um">Um só</option><option value="tela">Tela na mesa</option>
-      </select></label>
-      <label><span>Tipo</span><select data-filtro="tipo" id="tipos"></select></label>
-      <button type="button" class="dado" id="sorteia" data-acao="sorteia" aria-label="Sortear um jogo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 12V29L20 38 4 29V12Z" fill="#fff"/><path d="M20 20 36 12V29L20 38Z" fill="#E3B3AA"/><path d="M20 20 4 12V29L20 38Z" fill="#FCE6E0"/><g fill="#5E070D"><ellipse cx="20" cy="11.500" rx="3" ry="1.800"/><ellipse cx="9" cy="20" rx="1.600" ry="2.400"/><ellipse cx="15" cy="30" rx="1.600" ry="2.400"/><ellipse cx="25" cy="24" rx="1.600" ry="2.400"/><ellipse cx="28" cy="27.500" rx="1.600" ry="2.400"/><ellipse cx="31" cy="31" rx="1.600" ry="2.400"/></g></svg></button>
     </section>
   </div>
 
   <dialog class="ficha" id="ficha" aria-labelledby="ficha-nome"></dialog>
   <dialog class="ficha eu" id="eu" aria-labelledby="eu-titulo"></dialog>
 
-  <script src="mesa.js?v=3"></script>
-  <script src="avatar.js?v=2"></script>
+  <script src="mesa.js?v=4"></script>
+  <script src="avatar.js?v=3"></script>
   <script src="jogos.js"></script>
   <script src="vendor/salas.js?v=1"></script>
   <script src="partidas.js?v=2"></script>
   <script src="turma.js?v=5"></script>
   <script src="conta-config.js"></script>
   <script src="conta.js?v=2"></script>
-  <script src="voce.js?v=4"></script>
-  <script src="app.js?v=11"></script>
+  <script src="voce.js?v=5"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

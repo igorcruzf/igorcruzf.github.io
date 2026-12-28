@@ -889,6 +889,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 dialog {
   width: 100%; max-width: 560px; height: min(96dvh, 860px); max-height: none; margin: auto auto 0; padding: 0; border: 0; overflow: hidden;
   font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #2B0A0C; background: #FFFFFF;
+  -webkit-mask: radial-gradient(circle 24px at 50% -7px, transparent 97%, #000); mask: radial-gradient(circle 24px at 50% -7px, transparent 97%, #000);
 }
 dialog::backdrop { background: rgba(26, 4, 6, .66); }
 dialog[open] { animation: sobe .34s cubic-bezier(.2, .9, .25, 1); }
@@ -898,14 +899,13 @@ dialog[open] { animation: sobe .34s cubic-bezier(.2, .9, .25, 1); }
 
 .palco { flex: 0 1 300px; min-height: 150px; position: relative; display: flex; justify-content: center; overflow: hidden; background: var(--fundo, #D9262B); transition: background .25s; }
 .palco::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: rgba(43, 10, 12, .22); } /* a tampa da caixa em que ele está de pé */
-.palco svg { position: relative; height: 100%; width: auto; max-width: 100%; padding: 14px 0 8px; }
+.palco svg { position: relative; height: 100%; width: auto; max-width: 100%; padding: 20px 0 8px; }
 .palco .pulo { animation: pulo .28s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pulo { from { transform: scale(.95) translateY(5px); } }
-.titulo { position: absolute; z-index: 1; left: 20px; top: 18px; max-width: 5.2em; font: 400 25px/1 'Gasoek One', 'Familjen Grotesk', system-ui, sans-serif; color: var(--letra, #FFFFFF); }
-.canto { position: absolute; z-index: 1; right: 0; top: 0; width: 52px; height: 52px; padding: 0 0 3px; border: 0; background: #FFFFFF; font-weight: 700; font-size: 28px; line-height: 1; }
+.titulo { position: absolute; z-index: 1; left: 20px; top: 18px; max-width: 5.2em; font: 400 25px/1 'Gasoek One', 'Familjen Grotesk', system-ui, sans-serif; color: var(--letra, #FFFFFF); outline: none; }
 .baixo { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap-reverse; align-items: flex-end; justify-content: space-between; gap: 8px; pointer-events: none; }
 .dado { flex: none; pointer-events: auto; white-space: nowrap; display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 16px 0 12px; border: 0; background: #FFFFFF; font-weight: 700; font-size: 16px; }
-.dado:active, .canto:active { background: #E3CFCB; }
+.dado:active { background: #E3CFCB; }
 .dado svg { width: 24px; height: 24px; padding: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 @media (max-width: 385px) { .limpa { padding-left: 16px; } .limpa svg { display: none; } }
 
@@ -941,13 +941,14 @@ h3 { margin: 22px 0 8px; font-weight: 700; font-size: 17px; line-height: 1.2; }
 .grade span { display: block; width: 100%; padding: 0 2px; }
 .grade.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .grade.cinco button { font-size: 12.5px; } .grade.cinco span { width: min-content; margin: 0 auto; padding: 0; } .grade.cinco svg { aspect-ratio: 84 / 128; margin: 5px 0; }
 
-.pe { flex: none; padding: 10px 16px max(14px, env(safe-area-inset-bottom)); border-top: 2px solid #E3D9D6; }
+.pe { flex: none; display: grid; grid-template-columns: minmax(104px, 1fr) 2fr; gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border-top: 2px solid #E3D9D6; }
 .pronto { width: 100%; min-height: 58px; padding: 0 16px 7px; border: 0; background: #D9262B; box-shadow: inset 0 -7px 0 #8C0F17; color: #FFFFFF; font-weight: 700; font-size: 19px; }
-.pronto:active { transform: translateY(3px); }
-.atalho { display: block; min-height: 44px; margin: 4px auto -6px; padding: 0 16px; border: 0; background: none; font-weight: 700; font-size: 15.5px; text-decoration: underline; text-underline-offset: 3px; }
+.fecha { min-height: 58px; padding: 0 8px 7px; border: 0; background: #F3EFEE; box-shadow: inset 0 -7px 0 #E3D9D6; font-weight: 700; font-size: 17px; }
+.pronto:active, .fecha:active { transform: translateY(3px); }
+.atalho { grid-column: 1 / -1; justify-self: center; min-height: 44px; margin: -2px 0 -6px; padding: 0 16px; border: 0; background: none; font-weight: 700; font-size: 15.5px; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  dialog { max-width: 860px; height: 100dvh; margin: 0 auto; }
+  dialog { max-width: 860px; height: 100dvh; margin: 0 auto; -webkit-mask: none; mask: none; }
   .tudo { display: grid; grid-template: "palco abas" max-content "palco painel" minmax(0, 1fr) "palco pe" max-content / minmax(0, 2fr) minmax(0, 3fr); }
   .palco { grid-area: palco; } .abas { grid-area: abas; } .painel { grid-area: painel; } .pe { grid-area: pe; padding-top: 8px; padding-bottom: 8px; }
   .dado { padding: 0 14px; } .dado svg { display: none; }
@@ -986,6 +987,7 @@ h3 { margin: 22px 0 8px; font-weight: 700; font-size: 17px; line-height: 1.2; }
       folha.innerHTML = '';
       if (resolve) resolve(folha.returnValue === 'atalho' ? 'atalho' : folha.returnValue === 'guardou');
     });
+    if (window.Mesa && window.Mesa.arrasta) window.Mesa.arrasta(folha, { onde: '.palco', fecha: () => fecha('') }); // só pelo palco: a lista de peças rola
     document.documentElement.appendChild(host);
   }
 
@@ -1078,14 +1080,13 @@ h3 { margin: 22px 0 8px; font-weight: 700; font-size: 17px; line-height: 1.2; }
       folha.innerHTML = `
         <div class="tudo">
           <div class="palco">
-            <h2 class="titulo" id="titulo">Monte o seu avatar</h2>
-            <button type="button" class="canto" data-faz="fecha" aria-label="Fechar sem guardar">×</button>
+            <h2 class="titulo" id="titulo" tabindex="-1" autofocus>Monte o seu avatar</h2>
             <div class="boneco" style="display: flex; height: 100%"></div>
             <div class="baixo"><button type="button" class="dado limpa" data-faz="limpa"></button><button type="button" class="dado" data-faz="sorteia">${DADO}Sortear</button></div>
           </div>
           <div class="abas" role="tablist" aria-label="Partes do avatar">${ABAS.map((x) => `<button type="button" role="tab" id="aba-${x.id}" data-aba="${x.id}"><i class="${x.principal.tipo}"></i>${esc(x.nome)}</button>`).join('')}</div>
           <div class="painel" role="tabpanel"></div>
-          <div class="pe"><button type="button" class="pronto" data-faz="guarda">Pronto</button>${atalho ? `<button type="button" class="atalho" data-faz="atalho">${esc(atalho)}</button>` : ''}</div>
+          <div class="pe"><button type="button" class="fecha" data-faz="fecha" aria-label="Fechar sem guardar">Fechar</button><button type="button" class="pronto" data-faz="guarda">Pronto</button>${atalho ? `<button type="button" class="atalho" data-faz="atalho">${esc(atalho)}</button>` : ''}</div>
         </div>`;
       pintaPalco();
       pintaPainel();

@@ -33,6 +33,18 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // O contorno de foco é de quem anda pelo teclado. No toque, o navegador também o mostra quando uma folha fecha depois de
+  // alguém digitar (o nome, por exemplo): vira um retângulo branco em volta do avatar. A largura vem daqui, e entra nas
+  // folhas, que são shadow DOM.
+  const contorno = (px) => document.documentElement.style.setProperty('--contorno', px);
+  contorno('0px');
+  window.addEventListener('keydown', (e) => {
+    const onde = e.composedPath()[0];
+    if (e.key === 'Tab' || (/^Arrow/.test(e.key) && !(onde.matches && onde.matches('input, textarea, select')))) contorno('3px');
+  }, true);
+  window.addEventListener('pointerdown', () => contorno('0px'), true);
+
   const inicial = (nome) => (Array.from(String(nome || '?').trim())[0] || '?').toUpperCase();
   const lista = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`);
 
@@ -605,7 +617,9 @@ a.caixa:active, button.caixa:active { transform: translateX(16px); }
 h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
+:focus-visible { outline: var(--contorno, 3px) solid #FFFFFF; outline-offset: 2px; }
+.pessoa:focus-visible { outline: none; } /* em volta do nome, e não por cima do avatar */
+.pessoa:focus-visible b { outline: var(--contorno, 3px) solid currentColor; outline-offset: 1px; }
 .caixa:focus-visible, .botao:focus-visible, .livro:focus-visible { z-index: 2; }
 dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #FFFFFF; }
 

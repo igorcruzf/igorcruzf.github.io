@@ -885,7 +885,7 @@
 * { box-sizing: border-box; }
 h2, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 3px solid #2B0A0C; outline-offset: 2px; }
+:focus-visible { outline: var(--contorno, 3px) solid #2B0A0C; outline-offset: 2px; }
 dialog {
   width: 100%; max-width: 560px; height: min(96dvh, 860px); max-height: none; margin: auto auto 0; padding: 0; border: 0; overflow: hidden;
   font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #2B0A0C; background: #FFFFFF;

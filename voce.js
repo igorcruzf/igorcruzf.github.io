@@ -154,7 +154,7 @@
     else monta();
   });
   $eu.addEventListener('input', ajustaNome);
-  $eu.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.name === 'nome') $eu.close(); });
+  $eu.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.name === 'nome') { e.preventDefault(); desce(); } }); // sem o preventDefault, o mesmo Enter apertava o botão que recebe o foco, e a folha abria de novo
   $eu.addEventListener('close', () => { guardaNome(); if (Conta) Conta.desiste(); desenhaBotao(); });
 
   function mudou() {

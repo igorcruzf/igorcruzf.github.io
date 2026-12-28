@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Prova</title>
+<style>body{margin:0;padding:6px;background:#ddd;font:14px sans-serif;display:flex;gap:10px;align-items:flex-start}figure{margin:0}iframe{display:block;border:0;background:#fff}figcaption{padding:2px 0}</style>
+<body><script>
+const q=new URLSearchParams(location.search);const W=+q.get('w')||360,H=+q.get('h')||720;
+const css=(w,t)=>w.document.head.insertAdjacentHTML('beforeend',`<style>${t}</style>`);
+const clica=(w,s,i=0)=>{const e=w.document.querySelectorAll(s)[i];if(e)e.click();else console.log('sem',s)};
+const espera=(ms)=>new Promise(r=>setTimeout(r,ms));
+const dedo=async(w,alvo,dy,passos=8,solta=true)=>{const r=alvo.getBoundingClientRect();const x=r.left+r.width/2,y0=r.top+Math.min(40,r.height/2);const ev=(t,y)=>alvo.dispatchEvent(new w.TouchEvent(t,{bubbles:true,composed:true,cancelable:true,touches:t==='touchend'?[]:[new w.Touch({identifier:1,target:alvo,clientX:x,clientY:y})],changedTouches:[new w.Touch({identifier:1,target:alvo,clientX:x,clientY:y})]}));ev('touchstart',y0);for(let i=1;i<=passos;i++){ev('touchmove',y0+dy*i/passos);await espera(30)}if(solta)ev('touchend',y0+dy)};
+const V={
+ f2:`.gaveta{display:flex!important;overflow-x:auto;scrollbar-width:none;padding:8px 10px 2px}.tacos,.tacos:nth-child(n){display:flex;margin:0}.taco{flex:none;padding:0 12px 6px}.filtrar{visibility:hidden}`,
+ f3:`#estante+x{}.gaveta{display:grid!important;margin:0 8px 0 12px;animation:none!important}.filtrar{visibility:hidden}`,
+ c2:`.ficha .guarda{display:none}.ficha-pe{grid-template-columns:1fr!important}.borda{height:30px!important}.ficha{mask:radial-gradient(circle 34px at 50% -8px,transparent 97%,#000)!important;-webkit-mask:radial-gradient(circle 34px at 50% -8px,transparent 97%,#000)!important}`,
+ c3:`.ficha .guarda{position:absolute;right:0;top:56%;writing-mode:vertical-rl;min-height:0!important;width:44px;height:104px;padding:0;background:var(--tinta)!important;color:var(--cor)!important;z-index:4}.ficha-pe{grid-template-columns:1fr!important}`,
+};
+const jogo=(w,n=6)=>{const nomes=['Igor','Bia','Caio','Duda','Leo','Nina','Guilherme','Ana'];const g=nomes.slice(0,n).map((name,i)=>({id:'p'+i,name}));const v={code:'QXTR',achou:true,ligado:true,eu:g[0],host:g[0],gente:g,goto:null,avatares:Object.fromEntries(g.map((p,i)=>[p.id,w.Avatar.sorteia('k'+i)])),perfis:{p1:{kraken:[9,5,0,9],impostor:[7,2,1,7]}},perto:()=>true};w.Mesa.conecta('kraken',{subscribe:()=>()=>{},ver:()=>v,waitAtLeast:()=>Promise.resolve(),ir(){},cancela(){},passa(){},kickStatus:()=>({votes:0,needed:2,mine:false}),voteKick(){}},{convite:'https://igorcruzf.github.io/kraken/?sala=QXTR',nota:(id)=>id==='p1'?'time vermelho':'time azul'});const r=w.document.querySelector('#igoteca-mesa').shadowRoot;w.document.querySelector('.parede').style.cssText='background:#0E6268;max-width:none';w.document.querySelector('.parede').innerHTML='';return r};
+// a mesa da turma na página inicial, com uma sala de mentira: quem desenha é o turma.js de verdade
+const IGO={pele:'p2',rosto:'suave',corCabelo:'preto',cabelo:'curto',oculos:'aviador',corOculos:'marrom',topo:'coroa',barba:'sombra',boca:'matinho',roupa:'time',corRoupa:'vermelho',calca:'bermuda',corCalca:'preto',sapato:'tenis',corSapato:'laranja',tatuagem:'flor',cor:'vermelho'};
+const GICA={pele:'p6',rosto:'bolinha',corCabelo:'preto',cabelo:'coque',brincos:'estrela',piercing:'argolinha',roupa:'cropped',corRoupa:'branco',calca:'saialonga',corCalca:'vinho',tatuagem:'ramo',sapato:'chinelo'},ELISA={pele:'p2',corCabelo:'chocolate',cabelo:'chiquinhas',topo:'gato',corTopo:'preto',roupa:'camiseta',corRoupa:'preto',calca:'saia',corCalca:'preto',sapato:'patins',tatuagem:'estrelas'},DECO={pele:'p6',corCabelo:'preto',cabelo:'black',topo:'tiara',corTopo:'branco',barba:'cheia',boca:'assobio',roupa:'florida',corRoupa:'branco',sapato:'bota',tatuagem:'ancora'};
+const senta=async(w,gente)=>{const ps=gente.map(([name,a,away],i)=>({id:'q'+i,name,away:!!away,joinedAt:i}));w.Avatar.guarda(gente[0][1]);w.Salas.Room=class{constructor(j,c){this.code='PROV';this.f=[];this.current={code:'PROV',status:'online',found:'found',me:'q0',player:null,players:[],online:new Set(['q0']),host:ps[1]||ps[0],goto:null,state:{voltou:[],perfis:{},avatares:Object.fromEntries(gente.map(([,a],i)=>['q'+i,w.Avatar.limpa(a)]))}}}subscribe(f){this.f.push(f);return()=>{}}start(){return Promise.resolve()}create(){Object.assign(this.current,{player:ps[0],players:ps});ps.forEach((p)=>{if(!p.away)this.current.online.add(p.id)})}heardFrom(){return 0}act(){}waitAtLeast(){return Promise.resolve()}close(){}kickStatus(){return{votes:0,needed:2}}};w.Salas.rememberName(gente[0][0]);await espera(200);clica(w,'[data-mesa=abrir]');await espera(100);w.document.querySelector('#mesa form').requestSubmit();await espera(300)};
+const C={
+ print:(w)=>senta(w,[['Igo',IGO],['Gica',GICA,1],['elisa',ELISA,1],['Deco',DECO,1]]),
+ corpos:(w)=>senta(w,[['Igo',{...IGO,corpo:'gordo'}],['Bia',{...GICA,corpo:'magro',roupa:'listrada',corRoupa:'azul'}],['Caio',{...DECO,corpo:'medio',roupa:'time',corRoupa:'azul'}],['Duda',{...ELISA,corpo:'gordinho',roupa:'xadrez',corRoupa:'verde'}],['Leo',{...IGO,topo:'bone',corpo:'magrinho',roupa:'tiedye',corRoupa:'roxo'}],['Nina',{...GICA,corpo:'gordo',roupa:'sueter',corRoupa:'marinho'}],['Ana',{...ELISA,corpo:'magro',roupa:'jardineira'}]]),
+ roupas:(w)=>senta(w,[['Igo',IGO],['Bia',{...GICA,corpo:'gordo',roupa:'cortavento',corRoupa:'azul'}],['Caio',{...DECO,corpo:'gordinho',roupa:'florida',corRoupa:'azul'}],['Duda',{...ELISA,corpo:'gordo',roupa:'time',corRoupa:'amarelo'}]]),
+ painel:async w=>{const r=jogo(w);r.querySelector('.aba').click()},
+ regras:async w=>{const r=jogo(w);r.querySelector('.aba').click();await espera(400);r.querySelector('[data-faz=regras]').click()},
+ troca:async w=>{const r=jogo(w,4);w.Mesa.estante()},
+ outra:async w=>{const r=jogo(w);r.querySelector('.aba').click();await espera(400);r.querySelectorAll('[data-faz=pessoa]')[1].click()},
+ voltou:async w=>{const r=jogo(w);r.querySelector('.aba').click();await espera(400);r.querySelector('[data-faz=regras]').click();await espera(300);r.querySelector('.sai [data-faz=painel]').click();await espera(300);const f=r.querySelector('.folha');const t1=f.querySelector('h2').textContent;await dedo(w,f.querySelector('h2'),180);await espera(500);w.document.title=t1+', puxou: '+(f.open?'ABERTA':'fechou')},
+ fechada:()=>{},
+ usando:async w=>{clica(w,'#filtrar');await espera(500);clica(w,'[data-valor=versus]');await espera(200);clica(w,'[data-valor=deducao]');clica(w,'[data-acao=mais]');clica(w,'[data-acao=mais]');clica(w,'[data-acao=mais]')},
+ aberta:async w=>{clica(w,'#filtrar')},
+ depois:async w=>{await C.usando(w);await espera(600);clica(w,'#filtrar')},
+ f2:async w=>{css(w,V.f2);clica(w,'[data-valor=versus]')},
+ f3:async w=>{css(w,V.f3);w.document.querySelector('#estante').before(w.document.querySelector('#gaveta'));clica(w,'[data-valor=versus]')},
+ ficha:async w=>{clica(w,'[data-abrir=kraken]')},
+ fichaq:async w=>{clica(w,`[data-abrir=${q.get('j')||'duvido'}]`)},
+ c2:async w=>{css(w,V.c2);clica(w,'[data-abrir=kraken]')},
+ c3:async w=>{css(w,V.c3);clica(w,'[data-abrir=kraken]')},
+ puxando:async w=>{clica(w,'[data-abrir=kraken]');await espera(600);await dedo(w,w.document.querySelector('.ficha-capa'),120,8,false)},
+ puxou:async w=>{clica(w,'[data-abrir=kraken]');await espera(600);await dedo(w,w.document.querySelector('.ficha-capa'),200);await espera(500);w.document.title='ficha '+(w.document.querySelector('#ficha').open?'ABERTA':'fechou')+' hash['+w.location.hash+'] hist '+w.history.length},
+ pouco:async w=>{clica(w,'[data-abrir=kraken]');await espera(600);await dedo(w,w.document.querySelector('.ficha-capa'),60,14);await espera(500);w.document.title='ficha '+(w.document.querySelector('#ficha').open?'aberta':'FECHOU')},
+ volta:async w=>{clica(w,'[data-abrir=kraken]');await espera(600);w.history.back();await espera(500);w.document.title='ficha '+(w.document.querySelector('#ficha').open?'ABERTA':'fechou')+' hash['+w.location.hash+']'},
+ eu:async w=>{clica(w,'#voce');await espera(300);if(!w.document.querySelector('#eu').open){w.document.querySelector('#igoteca-avatar').shadowRoot.querySelector('[data-faz=guarda]').click();await espera(300);clica(w,'#voce')}},
+ avatar:async w=>{clica(w,'#voce');await espera(300);if(w.document.querySelector('#eu').open)clica(w,'[data-eu=monta]')},
+ convite:async w=>{clica(w,'[data-mesa=convida]')},
+ pessoa:async w=>{clica(w,'.pessoa')},
+ sorteio:async w=>{clica(w,'#sorteia')},
+};
+(async()=>{for(const nome of (q.get('c')||'fechada').split(',')){const f=document.createElement('figure');f.setAttribute('aria-hidden','true');f.innerHTML=`<iframe width="${W}" height="${H}"></iframe><figcaption>${nome}</figcaption>`;document.body.append(f);const i=f.firstChild;if(q.get('foto')){localStorage.clear()}i.src='index.html?prova='+Math.random();await new Promise(r=>i.onload=r);await espera(700);const w=i.contentWindow;w.addEventListener('error',e=>{f.lastChild.textContent+=' ERRO '+e.message});css(w,'::-webkit-scrollbar{display:none}');if(q.get('foto')){w.Salas.rememberName('Igor');w.Avatar.guarda(w.Avatar.sorteia(q.get('foto')))}if(q.get('limpa')!=='0'){const x=w.document.querySelector('#limpar');x.click()}try{await C[nome](w)}catch(e){f.lastChild.textContent+=' FALHA '+e.message}f.lastChild.textContent+=' · '+w.document.title}})();
+</script></body></html>

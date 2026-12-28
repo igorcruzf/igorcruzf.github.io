@@ -708,7 +708,7 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
 .caixas .caixa { animation: empilha .3s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(min(var(--i), 12) * 22ms); }
 .parado .caixa { animation: none; }
 @keyframes empilha { from { transform: translateX(-40px); opacity: 0; } }
-.fora .caixa { opacity: .55; }
+.fora .caixa { filter: brightness(.62) saturate(.85); } /* na sombra: falta ou sobra gente */
 .titulinho { margin: 22px 0 8px; font-weight: 700; font-size: 18px; line-height: 1.2; }
 @keyframes entra { from { opacity: 0; transform: translateY(12px); } }
 

@@ -422,10 +422,14 @@ o que não é seu.
    outra para atualizar.
 2. `mesa.js`: a capa em `capa(j)` e o estilo em `CAPAS_CSS`, com medidas em `cqi` (a mesma capa aparece de
    110 a 520 px de largura). Confira nos dois extremos.
-3. A fonte da capa entra em `FONTES` (`mesa.js`) e no `<link>` do `index.html`.
-4. A prévia do link é a capa, em 1200 × 630: no `academia_boardgame_backend`,
+3. `mesa.js`, em `LADOS`: a caixa do jogo vista de lado, na pilha. São a cor, a cor da quina (a mesma, mais escura), a da letra, a
+   letra do título, o título e um desenho pequeno em SVG. A cor da letra precisa ler bem em cima da caixa, porque a ficha do jogo
+   usa as mesmas. O título cabe ao lado do desenho em 360 px de largura. Sem isso, a caixa sai lisa, só com o nome. Se a capa não
+   mostra o nome do jogo, ponha o id em `CAPA_SEM_NOME` (`app.js`).
+4. A fonte da capa entra em `FONTES` (`mesa.js`) e no `<link>` do `index.html`.
+5. A prévia do link é a capa, em 1200 × 630: no `academia_boardgame_backend`,
    `node lib/e2e/og.mjs .. "<chrome>" <id> ../<id>/og.png`.
-5. O teste do jogo entra na lista de comandos do README do `academia_boardgame_backend`.
+6. O teste do jogo entra na lista de comandos do README do `academia_boardgame_backend`.
 
 ## 9. Revisão e ensaio
 
@@ -503,7 +507,7 @@ No teste:
 - [ ] jogadores, peças e fundo não se confundem pela cor, nem para quem tem daltonismo
 - [ ] "Como se joga", `README.md`, `og.png`, ícone, título e descrição
 - [ ] procurar o nome do jogo copiado na pasta nova não acha nada
-- [ ] capa pequena e grande, bloco em `jogos.js`
+- [ ] capa pequena e grande, lado da caixa, bloco em `jogos.js`
 - [ ] sem nome de pessoa, caminho de computador ou senha nos arquivos (os repositórios são públicos)
 - [ ] revisão de quem não escreveu
 - [ ] a pessoa jogou local

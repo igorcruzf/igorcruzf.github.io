@@ -10,6 +10,7 @@
 // minutos:   quanto dura uma partida, mais ou menos
 // rota:      só para jogo que não usa ?sala=CODIGO no endereço da sala
 // capa:      nome de uma capa desenhada em mesa.js (função capa e CAPAS_CSS)
+//            o lado da caixa, na pilha, vai em LADOS, também em mesa.js, com o id do jogo
 // placar:    só para jogo sem vencedor: de quantos pontos é o placar da mesa ("9 de 13", no perfil da pessoa)
 // categorias: uma a três de IGOTECA_CATEGORIAS (abaixo). Jogo novo entra numa delas; só crie
 //             categoria nova se nenhuma servir de jeito nenhum.

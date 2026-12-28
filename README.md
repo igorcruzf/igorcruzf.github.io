@@ -4,9 +4,20 @@ Ludoteca virtual com os jogos de mesa que fui digitalizando. Site estático no G
 (`https://igorcruzf.github.io/`), sem build.
 
 Para incluir um jogo novo, acrescente uma entrada em `jogos.js` (nome, link, quantas pessoas,
-quantos minutos dura, se é 1 celular só, cada um no seu ou com uma tela na mesa, cooperativo ou competitivo) e uma capa
-em `mesa.js` (`.capa-<id>`). O passo a passo inteiro, do primeiro arquivo ao teste, e o que vale para todos os
+quantos minutos dura, se é 1 celular só, cada um no seu ou com uma tela na mesa, cooperativo ou competitivo) e, em
+`mesa.js`, uma capa (`.capa-<id>`) e o lado da caixa (`LADOS`). O passo a passo inteiro, do primeiro arquivo ao teste, e o que vale para todos os
 jogos estão em [NOVO-JOGO.md](NOVO-JOGO.md).
+
+## O visual: uma pilha de caixas
+
+A Igoteca é uma parede vermelha com uma pilha de caixas de jogo, vistas de lado, e a turma em pé em cima. A altura da caixa é a
+da partida (`minutos`), e as rápidas ficam em cima. Quem ainda não tem avatar aparece como um peão com a inicial.
+
+- Tudo é caixa: quina reta e uma faixa mais escura embaixo, que é a espessura. Sem pílula, sombra borrada nem degradê.
+- O vermelho da parede (`#D9262B`) é da Igoteca. A cor de cada jogo é a da caixa dele, e vale também para a ficha.
+- Letras: Gasoek One nos títulos e Familjen Grotesk no resto. O título de cada caixa usa a letra do próprio jogo.
+- As caixas (`Mesa.caixa`), as pessoas em pé (`Mesa.figura`) e a folha da aba "Mesa" moram em `mesa.js`, que os jogos carregam.
+  O resto da página está em `style.css`.
 
 ## A Mesa (`mesa.js`)
 
@@ -15,7 +26,7 @@ estante ("Trocar de jogo"), o sorteio e a troca de jogo com a mesa inteira: quem
 todos os celulares mostram a mesma cena e abrem o próximo jogo já na mesma sala, sem digitar nada.
 
 Na página da Igoteca, `turma.js` abre a mesa da turma: uma sala comum (`vendor/salas.js`, copiada da
-biblioteca de salas) sem regras de jogo. A turma se junta ali, "Jogar" leva todo mundo, e "Voltar todo
+biblioteca de salas) sem regras de jogo. A turma se junta ali, a ficha do jogo leva todo mundo, e "Voltar todo
 mundo para a Igoteca", na aba "Mesa" de cada jogo, traz de volta para a mesma mesa. Cada jogo continua
 com a sua própria sala; o aparelho lembra de que mesa ela veio (`igoteca:casas` no `localStorage`).
 
@@ -55,7 +66,7 @@ Cada pessoa monta um avatar uma vez e joga com ele em todos os jogos. Ele fica g
 `localStorage`), junto do último nome usado, e ninguém precisa montar nada para jogar: quem não montou tem um sorteado.
 
 O `avatar.js` tem as peças, o desenho, o que fica guardado e a folha de montar, que abre por cima de qualquer página. Na
-Igoteca, `voce.js` é o botão do canto, com o avatar e o nome da pessoa. O jogo que usa os avatares liga a opção `avatar` do
+Igoteca, `voce.js` é a pessoa em pé em cima da pilha, que abre a folha dela. O jogo que usa os avatares liga a opção `avatar` do
 `base.js`. O avatar passa por toda sala, com as contas do perfil e nada mais da pessoa: a aba "Mesa" mostra o rosto de cada um em todos os jogos
 que usam o `base.js`, também nos que não têm a opção.
 
@@ -63,7 +74,7 @@ O id de cada peça fica guardado nos celulares: depois de publicado, não muda n
 
 ## O perfil (`partidas.js`)
 
-Na folha da pessoa, "Suas partidas" mostra quantas ela jogou e venceu, em cada jogo e no total. Funciona sem conta.
+A folha da pessoa mostra quantas ela jogou e venceu, em cada jogo e no total: ela fica em pé em cima dos jogos que jogou, e a caixa cresce com as partidas. Funciona sem conta.
 
 Tocar numa pessoa abre o avatar dela e as contas por jogo: na mesa da Igoteca, na aba Mesa de qualquer jogo e na sala de espera
 dos que têm a lista com `data-pessoa`. As datas e a lista das últimas partidas, só a própria pessoa vê.

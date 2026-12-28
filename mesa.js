@@ -336,10 +336,10 @@
    * A caixa de um jogo. `i`: o lugar dela na pilha. `tag` e `atributos`: o que ela é (um botão, um link, um item). `alto`: a
    * altura, se não for a do tempo de partida. `info`: o canto direito, no lugar de pessoas e minutos.
    */
-  function caixa(j, { i = 0, tag = 'li', atributos = '', alto = Math.round(36 + (j.minutos || 20) * 0.86), info } = {}) {
+  function caixa(j, { i = 0, tag = 'li', classe = '', atributos = '', alto = Math.round(36 + (j.minutos || 20) * 0.86), info } = {}) {
     const [, , , letra, titulo, desenho] = LADOS[j.id] || liso(j);
     const d = TORTO[i % TORTO.length];
-    return `<${tag} class="caixa" ${atributos} style="${cores(j)};--d:${d}px;--i:${i};min-height:${alto}px"><span class="tampa"><span class="cx-nome" style="font:${letra}">${titulo}</span>${desenho}<span class="cx-info">${info == null ? `<b>${pouca(j.jogadores)}</b>${j.minutos ? `${j.minutos} min` : ''}` : info}</span></span></${tag}>`;
+    return `<${tag} class="caixa${classe && ` ${classe}`}" ${atributos} style="${cores(j)};--d:${d}px;--i:${i};min-height:${alto}px"><span class="tampa"><span class="cx-nome" style="font:${letra}">${titulo}</span>${desenho}<span class="cx-info">${info == null ? `<b>${pouca(j.jogadores)}</b>${j.minutos ? `${j.minutos} min` : ''}` : info}</span></span></${tag}>`;
   }
 
   /** O que a pessoa já jogou, numa pilha: a caixa cresce com as partidas. `jogos`: [{ jogo, vezes, vitorias, empates, disputas, melhor }]. */
@@ -1441,7 +1441,7 @@ button.pessoa:active svg { transform: translateY(-4px); }
   const cabe = (j, n) => (!n ? 0 : n < j.jogadores[0] ? j.jogadores[0] - n : j.jogadores[1] != null && n > j.jogadores[1] ? -1 : 0);
   const outros = () => window.IGOTECA_JOGOS.filter((j) => !sala || j.id !== sala.id);
 
-  /** A estante dentro do jogo: para onde a mesa vai? */
+  /** A estante dentro do jogo, que é uma pilha de caixas: para onde a mesa vai? */
   function estante() {
     if (!sala) return false;
     if (window.IGOTECA_JOGOS) {
@@ -1469,7 +1469,7 @@ button.pessoa:active svg { transform: translateY(-4px); }
         ? `falta${f > 1 ? 'm' : ''} ${f} ${f > 1 ? 'pessoas' : 'pessoa'}`
         : f < 0 ? `até ${j.jogadores[1]} pessoas` : [j.minutos ? `${j.minutos} min` : '', temSala(j) ? '' : '1 celular só'].filter(Boolean).join(' · ');
       const info = f > 0 ? `<b>falta${f > 1 ? 'm' : ''} ${f}</b>${pouca(j.jogadores)} pessoas` : f < 0 ? `<b>até ${j.jogadores[1]}</b>pessoas` : null;
-      return `<li${f ? ' class="fora"' : ''}>${caixa(j, { i, tag: 'button', atributos: `type="button" data-faz="detalhe" data-id="${esc(j.id)}" aria-label="${esc([j.nome, nota].filter(Boolean).join(', '))}"`, info })}</li>`;
+      return `<li${f ? ' class="fora"' : ''}>${caixa(j, { i, tag: 'button', classe: 'jogo', atributos: `type="button" data-faz="detalhe" data-id="${esc(j.id)}" aria-label="${esc([j.nome, nota].filter(Boolean).join(', '))}"`, info })}</li>`;
     };
     abreFolha(`
       ${cabeca('Qual é o próximo?')}

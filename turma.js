@@ -347,10 +347,11 @@
     else if (sala && dono) html = `<div class="bloco mesa-form"><h2>Você é ${esc(dono.name)}?</h2><p>Já tem alguém com esse nome na mesa ${esc(sala.code)}.</p><div class="mesa-botoes">${htmlBotao('souEu', 'Sou eu', true)}${htmlBotao('outroNome', 'Usar outro nome')}</div></div>`;
     else if (sala) html = `<div class="bloco mesa-form"><h2>Procurando a mesa ${esc(sala.code)}…</h2><div class="mesa-botoes">${htmlBotao('desiste', 'Cancelar')}</div></div>`;
     else html = form ? htmlForm() : htmlInicio();
-    if (html !== ultimo) {
+    const igual = html.replace(/(\sid="|url\(#)[^")]+/g, '$1'); // cada avatar desenhado leva ids só dele: não é mudança
+    if (igual !== ultimo) {
       // O redesenho apaga o botão em que o teclado estava: devolve o foco.
       const d = $mesa.contains(document.activeElement) ? document.activeElement.dataset : {};
-      ultimo = html;
+      ultimo = igual;
       $mesa.innerHTML = html;
       if (d.mesa) {
         const b = [...$mesa.querySelectorAll('[data-mesa]')].find((x) => x.dataset.mesa === d.mesa && x.dataset.id === d.id);

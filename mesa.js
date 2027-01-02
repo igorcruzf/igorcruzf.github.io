@@ -766,8 +766,9 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
 .cena-miolo { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
 .palco { flex: none; position: relative; width: min(92vw, 430px, 56dvh); aspect-ratio: 1; container-type: inline-size; }
 .tampo { position: absolute; inset: 16%; border-radius: 50%; background: #FFFFFF; box-shadow: 0 3.4cqi 0 #E3CFCB, 0 5cqi 0 #8C0F17; }
-.anel { position: absolute; inset: 14.2%; width: 71.6%; height: 71.6%; transform: rotate(-90deg); opacity: 0; }
-.anel circle { fill: none; stroke: #2B0A0C; stroke-width: 1; stroke-dasharray: 100; stroke-dashoffset: 100; }
+/* dentro do tampo, com a mesma folga branca em toda a volta: em cima da beirada, ele cortava a espessura da mesa */
+.anel { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); opacity: 0; }
+.anel circle { fill: none; stroke: #2B0A0C; stroke-width: .85; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .anel.correndo { opacity: 1; }
 .anel.correndo circle { animation: anel var(--tempo) linear forwards; }
 @keyframes anel { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
@@ -784,7 +785,13 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
   background: var(--c); color: #2B0A0C; box-shadow: 0 0 0 .8cqi #FFFFFF;
 }
 .gente .eu i { box-shadow: 0 0 0 .8cqi #FFFFFF, 0 0 0 1.9cqi #2B0A0C; }
-.gente span { position: absolute; top: calc(var(--d) / 2 + 1.8cqi); left: -13cqi; width: 26cqi; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
+/* o nome é branco e some no tampo: ele para em --g, antes da mesa, e cresce para fora até a beira da tela (ver palco()) */
+.gente span {
+  position: absolute; top: calc(var(--d) / 2 + 1.8cqi); left: calc(-1 * var(--g)); width: max-content; min-width: calc(2 * var(--g)); max-width: var(--w);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+  font-size: clamp(10px, 3.9cqi, 14px); line-height: 1.15; font-weight: 700;
+}
+.gente .esq span { left: auto; right: calc(-1 * var(--g)); }
 .gente .cima span { top: auto; bottom: calc(var(--d) / 2 + 1.8cqi); }
 .gente .rosto { display: block; padding: .8cqi; }
 .indo .gente i { animation: senta .4s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.1s + var(--i) * 45ms); }
@@ -1664,18 +1671,37 @@ button.pessoa:active svg { transform: translateY(-4px); }
   let preparando = false;
   let relogio = 0;
 
+  /**
+   * Onde cabe o nome de quem está no ângulo `a`, sem cair no tampo: em cima de quem está na metade de cima, embaixo dos
+   * outros. --g: quanto ele pode ir na direção da mesa; --w: a largura toda, até a beira da tela. Em cqi, 1% do palco: o
+   * raio do tampo é 34, e as pessoas ficam a 41,5 do centro, como no CSS.
+   */
+  function lugarDoNome(a, d) {
+    const x = Math.abs(41.5 * Math.sin((a * Math.PI) / 180));
+    const y = -41.5 * Math.cos((a * Math.PI) / 180);
+    const cima = y < 0;
+    const lado = `${cima ? ' cima' : ''}${x > 1 && a > 180 ? ' esq' : ''}`;
+    if (x < 1) return { lado, estilo: '--g:26cqi;--w:52cqi' }; // no meio, a largura é toda dele
+    const h = Math.abs(y) + d / 2 + 1.8 - (cima ? 0 : 3.4); // embaixo, conta a espessura clara da mesa
+    const mesa = Math.sqrt(Math.max(0, 34 * 34 - h * h)) + 1; // até onde o tampo vai, na altura do nome
+    const g = Math.min(16, x - mesa);
+    return { lado, estilo: `--g:${g.toFixed(1)}cqi;--w:calc(50vw - 6px - ${(x - g).toFixed(1)}cqi)` };
+  }
+
   /** A mesa com a capa no meio e as pessoas em volta. `gente`: [{ name, eu, a }], e `a` é o avatar, se a sala sabia. */
   function palco(jogo, gente) {
     const n = gente.length;
     const d = n <= 8 ? 13 : n <= 12 ? 11 : 8.6;
+    // Com 4, 7 e 8 a roda gira meio lugar: ninguém fica bem ao lado da mesa, onde o nome teria menos espaço.
+    const gira = n === 4 || n === 7 || n === 8 ? 180 / n : 0;
     return `
       <div class="palco" style="--d:${d}cqi">
-        <div class="tampo"></div>
-        <svg class="anel" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.9155"/></svg>
+        <div class="tampo"><svg class="anel" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.9155"/></svg></div>
         <div class="carta"><div class="capa-moldura">${capa(jogo)}</div></div>
         <ul class="gente">${gente.map((p, i) => {
-          const a = (360 * i) / n + (n === 2 ? 90 : 0);
-          return `<li class="${p.eu ? 'eu' : ''}${a < 50 || a > 310 ? ' cima' : ''}" style="--a:${a}deg;--i:${i};--c:${CORES[i % CORES.length]}">${bolinha(p.name, p.a)}${n <= 8 ? `<span>${esc(p.name)}</span>` : ''}</li>`;
+          const a = (360 * i) / n + gira;
+          const { lado, estilo } = lugarDoNome(a, d);
+          return `<li class="${p.eu ? 'eu' : ''}${lado}" style="--a:${a}deg;--i:${i};--c:${CORES[i % CORES.length]};${estilo}">${bolinha(p.name, p.a)}${n <= 8 ? `<span>${esc(p.name)}</span>` : ''}</li>`;
         }).join('')}</ul>
       </div>`;
   }

@@ -765,8 +765,8 @@ dialog { font: 500 16px/1.4 'Familjen Grotesk', system-ui, -apple-system, 'Segoe
 .cena.saindo { opacity: 0; transform: scale(1.06); transition: opacity .45s, transform .45s; pointer-events: none; }
 .cena-miolo { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
 .palco { flex: none; position: relative; width: min(92vw, 430px, 56dvh); aspect-ratio: 1; container-type: inline-size; }
-.tampo { position: absolute; inset: 16%; border-radius: 50%; background: #FFFFFF; box-shadow: 0 3.4cqi 0 #E3CFCB, 0 5cqi 0 #8C0F17; }
-/* dentro do tampo, com a mesma folga branca em toda a volta: em cima da beirada, ele cortava a espessura da mesa */
+.tampo { position: absolute; inset: 16%; border-radius: 50%; background: #FFFFFF; } /* sem a espessura das caixas: com o anel dentro, ela parecia uma sombra torta */
+/* dentro do tampo, com a mesma folga branca em toda a volta */
 .anel { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); opacity: 0; }
 .anel circle { fill: none; stroke: #2B0A0C; stroke-width: .85; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .anel.correndo { opacity: 1; }
@@ -1682,7 +1682,7 @@ button.pessoa:active svg { transform: translateY(-4px); }
     const cima = y < 0;
     const lado = `${cima ? ' cima' : ''}${x > 1 && a > 180 ? ' esq' : ''}`;
     if (x < 1) return { lado, estilo: '--g:26cqi;--w:52cqi' }; // no meio, a largura é toda dele
-    const h = Math.abs(y) + d / 2 + 1.8 - (cima ? 0 : 3.4); // embaixo, conta a espessura clara da mesa
+    const h = Math.abs(y) + d / 2 + 1.8;
     const mesa = Math.sqrt(Math.max(0, 34 * 34 - h * h)) + 1; // até onde o tampo vai, na altura do nome
     const g = Math.min(16, x - mesa);
     return { lado, estilo: `--g:${g.toFixed(1)}cqi;--w:calc(50vw - 6px - ${(x - g).toFixed(1)}cqi)` };
